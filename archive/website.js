@@ -1,7 +1,5 @@
-import {server,live} from './config.js';
 import {applyTheme} from './model.js';
 
-const feed = location.hostname === 'localhost' || location.hostname === '127.0.0.1' ? '' : server;
 const archive = document.querySelector('#portfolio');
 const grid = document.querySelector('.photo-grid');
 const filters = document.querySelector('.filters');
@@ -20,11 +18,6 @@ const create = (tag,text,classes) => {
   if (classes) element.className = classes;
   return element;
 };
-
-function src(path) {
-  if (path.startsWith('/api/media/')) return feed + path;
-  return location.origin === server && path.startsWith('/assets/') ? live + path : path;
-}
 
 function renderNavigation() {
   const nav = document.querySelector('.site-nav');
@@ -96,11 +89,11 @@ function showArchive() {
     image.alt = photo.alt || '';
     image.loading = index < 4 ? 'eager' : 'lazy';
     image.decoding = 'async';
-    image.src = src(photo.thumb || photo.full);
+    image.src = photo.thumb || photo.full;
     if (photo.srcset) {
       image.srcset = photo.srcset.split(', ').map(entry=>{
         const [path,size] = entry.split(' ');
-        return src(path) + ' ' + size;
+        return path + ' ' + size;
       }).join(', ');
       image.sizes = '(max-width:820px) ' + Math.round(100/state.theme.mobileColumns) + 'vw, ' + Math.round(100/state.theme.columns) + 'vw';
     }
@@ -118,7 +111,7 @@ function showPhoto(index) {
   if (!shown.length) return;
   selected = (shown.length + index) % shown.length;
   const photo = shown[selected];
-  large.src = src(photo.full);
+  large.src = photo.full;
   large.alt = photo.alt;
   const caption = viewer.querySelector('.viewer-caption');
   caption.textContent = photo.caption;
@@ -174,7 +167,7 @@ function renderContact() {
   const email = create('a',c.email);
   email.href = 'mailto:' + c.email;
   const image = create('img');
-  image.src = src('/assets/contact-studio.jpeg');
+  image.src = '/assets/contact-studio.jpeg';
   image.alt = '석양대로 스튜디오 내부';
   image.loading = 'lazy';
   modal.replaceChildren(create('h2',c.name),email,...(c.phone ? [create('br'),phone] : []),create('address',c.address),image);
@@ -229,8 +222,8 @@ if(previewMode)window.addEventListener('message',event=>{
   if(event.origin===location.origin&&event.source===window.parent&&event.data?.kind==='yoogeeone-archive-preview')paint(event.data.state);
 });
 
-async function loadArchive(path, options) {
-  const response = await fetch(path, {cache:'no-store', ...options});
+async function loadArchive() {
+  const response = await fetch('/archive/public.json', {cache:'no-store'});
   if (!response.ok) throw Error('사진을 불러오지 못했습니다.');
   const data = await response.json();
   if (!Array.isArray(data.photos)) throw Error('사진 목록을 읽지 못했습니다.');
@@ -238,10 +231,8 @@ async function loadArchive(path, options) {
 }
 
 async function initialize() {
-  const data = await loadArchive(feed + '/api/public', {signal:AbortSignal.timeout(4500)})
-    .catch(() => loadArchive('/archive/public.json'));
-  const photos = data.photos.filter(photo => photo.id !== 'original-1');
-  if (!state) paint({...data, photos});
+  const data = await loadArchive();
+  if (!state) paint(data);
 }
 initialize().catch(()=>{
   document.querySelector('.empty').hidden=false;

@@ -1,2 +1,46 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta http-equiv="refresh" content="0;url=https://yoogeeone-archive.yoogeeone465391.chatgpt.site/admin"><title>YOOGEEONE Archive 관리자</title></head><body><a href="https://yoogeeone-archive.yoogeeone465391.chatgpt.site/admin">Archive 관리자 로그인</a></body></html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' blob:; connect-src 'self' https://api.github.com https://docs.google.com https://*.googleusercontent.com; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>YOOGEEONE Archive 관리자</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=Space+Mono&display=swap">
+<link rel="stylesheet" href="/archive/archive.css?v=1">
+<link rel="stylesheet" href="/archive/admin.css?v=3">
+<script type="module" src="/archive/admin.js?v=3"></script>
+</head>
+<body class="manager">
+<div class="manager-shell">
+<header class="manager-top"><div><a href="https://yoogeeone.kr/">YOOGEEONE</a><h1>Archive 관리자</h1></div><button type="button" class="secondary" id="sign-out" hidden>로그아웃</button></header>
+<div class="github-links" aria-label="GitHub 저장소 관리">
+  <a href="https://github.com/yoogeeone-rgb/yoogeeone/edit/main/archive/public.json">GitHub에서 사진 목록 편집</a>
+  <a href="https://github.com/yoogeeone-rgb/yoogeeone/upload/main/assets/photos">GitHub에서 사진 파일 추가</a>
+  <a href="https://github.dev/yoogeeone-rgb/yoogeeone">GitHub 편집기</a>
+</div>
+<form id="sign-in" class="manager-login" method="post">
+  <div id="github-setup" class="github-setup">
+    <label for="github-token">GitHub 저장소 토큰</label>
+    <input id="github-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+    <p class="note">처음 한 번 연결하면 이 브라우저에서는 관리자 비밀번호만 입력하면 됩니다. 토큰의 저장소는 <code>yoogeeone</code>, 권한은 <code>Contents: Read and write</code>로 설정하세요.</p>
+    <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub에서 토큰 발급 ↗</a>
+  </div>
+  <label for="archive-password">관리자 비밀번호</label>
+  <input id="archive-password" type="password" autocomplete="current-password" minlength="12" maxlength="256" required>
+  <button class="primary" type="submit">로그인</button>
+  <button type="button" class="secondary" id="reset-login" hidden>다른 GitHub 토큰으로 연결</button>
+  <p id="login-message" role="status" aria-live="polite"></p>
+</form>
+<div id="workspace" hidden>
+<nav id="panel-tabs" aria-label="관리 메뉴"></nav>
+<form id="editor" novalidate>
+<div class="editor-heading"><h2 id="panel-title"></h2><button type="button" class="secondary" id="preview-toggle" aria-expanded="false" aria-controls="preview">화면 미리보기</button></div>
+<div id="fields"></div>
+<section id="preview" class="preview" hidden aria-label="홈페이지 미리보기"><div class="toolbar"><button type="button" data-viewport="desktop" aria-pressed="true">PC</button><button type="button" data-viewport="mobile" aria-pressed="false">모바일</button></div><iframe id="draft-frame" title="저장 전 홈페이지 미리보기" loading="lazy"></iframe></section>
+<div class="publish-bar"><p id="status" aria-live="polite" role="status"></p><button type="submit" class="primary" disabled>홈페이지에 반영</button></div>
+</form>
+</div>
+</div>
+</body>
+</html>

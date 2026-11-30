@@ -20,7 +20,7 @@ const validList = (value,limit,test) => Array.isArray(value) && value.length <= 
   && value.every(item=>isRecord(item) && idValid(item.id) && test(item))
   && new Set(value.map(item=>item.id)).size === value.length;
 export const mediaPath = id => '/api/media/' + id;
-const staticPhoto = /^\/(?:assets\/[a-zA-Z0-9_./-]+\.(?:webp|jpg|jpeg|png)|archive\/esmod-group\.jpg)$/i;
+const staticPhoto = /^\/(?:assets\/[a-zA-Z0-9_./-]+\.(?:webp|jpg|jpeg|png|avif)|archive\/esmod-group\.jpg)$/i;
 const isStatic = value => typeof value === 'string' && !value.includes('..') && staticPhoto.test(value);
 export const isMedia = (path,id) => path === mediaPath(id) && /^[a-f0-9-]{36}$/.test(id);
 export const validImage = photo => (isStatic(photo.full) && isStatic(photo.thumb)
@@ -67,7 +67,11 @@ export function publicState(state) {
   return {
     ...state,
     photos:shown(state.photos),
-    projects:state.projects.filter(project=>!project.hidden).map(({hidden,...project})=>({...project,photos:shown(project.photos)})),
+    projects:state.projects.filter(project=>!project.hidden).map(({hidden,...project})=>{
+      const photos = shown(project.photos);
+      const cover = photos.some(photo => photo.id === project.cover) ? project.cover : '';
+      return {...project,photos,cover};
+    }),
   };
 }
 
