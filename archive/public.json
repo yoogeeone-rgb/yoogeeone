@@ -45,15 +45,15 @@
   "categories": [
     {
       "id": "lookbook",
-      "name": "Lookbook"
+      "name": "FASHION"
     },
     {
       "id": "editorial",
-      "name": "Editorial"
+      "name": "EDITORIAL"
     },
     {
       "id": "campaign",
-      "name": "Campaign"
+      "name": "CAMPAIGN"
     }
   ],
   "photos": [
