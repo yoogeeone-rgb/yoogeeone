@@ -229,13 +229,19 @@ if(previewMode)window.addEventListener('message',event=>{
   if(event.origin===location.origin&&event.source===window.parent&&event.data?.kind==='yoogeeone-archive-preview')paint(event.data.state);
 });
 
+async function loadArchive(path, options) {
+  const response = await fetch(path, {cache:'no-store', ...options});
+  if (!response.ok) throw Error('사진을 불러오지 못했습니다.');
+  const data = await response.json();
+  if (!Array.isArray(data.photos)) throw Error('사진 목록을 읽지 못했습니다.');
+  return data;
+}
+
 async function initialize() {
-  const isPreview = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-  let response = await fetch(feed + '/api/public',{cache:'no-store'});
-  if (isPreview && response.status===404) response=await fetch('/archive/seed.json');
-  if (!response.ok) throw Error('사진을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
-  const data=await response.json();
-  if(!state)paint(data);
+  const data = await loadArchive(feed + '/api/public', {signal:AbortSignal.timeout(4500)})
+    .catch(() => loadArchive('/archive/public.json'));
+  const photos = data.photos.filter(photo => photo.id !== 'original-1');
+  if (!state) paint({...data, photos});
 }
 initialize().catch(()=>{
   document.querySelector('.empty').hidden=false;
