@@ -59,9 +59,9 @@
   "photos": [
     {
       "id": "esmod-group",
-      "full": "/archive/esmod-group.jpg",
-      "thumb": "/archive/esmod-group.jpg",
-      "srcset": "",
+      "full": "/assets/photos/full/esmod-group.webp",
+      "thumb": "/assets/photos/thumb/esmod-group.webp",
+      "srcset": "/assets/photos/thumb/esmod-group.webp 720w, /assets/photos/full/esmod-group.webp 1875w",
       "width": 1875,
       "height": 2500,
       "category": "editorial",
@@ -708,9 +708,9 @@
     },
     {
       "id": "cf3e1820-8d43-4d82-9bf1-672f00aba837",
-      "full": "/assets/photos/uploads/cf3e1820-8d43-4d82-9bf1-672f00aba837.jpg",
-      "thumb": "/assets/photos/uploads/cf3e1820-8d43-4d82-9bf1-672f00aba837.jpg",
-      "srcset": "",
+      "full": "/assets/photos/full/cf3e1820-8d43-4d82-9bf1-672f00aba837.webp",
+      "thumb": "/assets/photos/thumb/cf3e1820-8d43-4d82-9bf1-672f00aba837.webp",
+      "srcset": "/assets/photos/thumb/cf3e1820-8d43-4d82-9bf1-672f00aba837.webp 768w, /assets/photos/full/cf3e1820-8d43-4d82-9bf1-672f00aba837.webp 1440w",
       "width": 1440,
       "height": 1800,
       "alt": "",
