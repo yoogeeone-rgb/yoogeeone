@@ -15,8 +15,24 @@ const status=document.querySelector('#status');
 const workspace=document.querySelector('#workspace');
 const frame=document.querySelector('#draft-frame');
 const preview=document.querySelector('#preview');
-const sections={photos:'아카이브 사진',projects:'프로젝트·가이드',categories:'분류',packages:'촬영 상품',site:'메뉴·연락처',seo:'검색·공유·통계',design:'색상·글꼴',events:'일정',galleries:'고객 갤러리',history:'변경 기록'};
+const sections={photos:'사진',projects:'프로젝트·가이드',categories:'분류',packages:'촬영 상품',site:'메뉴·연락처',seo:'검색·공유·통계',design:'색상·글꼴',events:'일정',galleries:'고객 갤러리',history:'변경 기록'};
+const groups=[['홈페이지',['photos','projects','categories','packages','site','seo','design']],['운영',['events','galleries','history']]];
+const svg=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const icons={
+  photos:svg('M4 5h16v14H4zM4 15l4.5-4.5 4 4 2.5-2.5L20 17M15.5 9.5h.01'),
+  projects:svg('M3 7h7l2 2h9v10H3zM3 7V5h6'),
+  categories:svg('M3 12V4h8l10 10-8 8zM7.5 8.5h.01'),
+  packages:svg('M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9'),
+  site:svg('M5 4h14v16H5zM8 9h8M8 13h8M8 17h5'),
+  seo:svg('M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM15.5 15.5 21 21'),
+  design:svg('M12 3a9 9 0 1 0 0 18c1 0 1.6-.8 1.6-1.6 0-1.3-1-1.6-1-2.7 0-.9.7-1.5 1.6-1.5H17a4 4 0 0 0 4-4c0-4.5-4-8.2-9-8.2zM7.5 11h.01M10 7h.01M15 7.5h.01'),
+  events:svg('M4 6h16v14H4zM4 10h16M8 3v5M16 3v5'),
+  galleries:svg('M6 11h12v10H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3'),
+  history:svg('M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4M12 8v4.5l3 2'),
+};
 const standalone=new Set(['galleries','history']);
+const meta=document.querySelector('#panel-meta');
+const device=preview.querySelector('.device');
 const labelByPage={portfolio:'Portfolio',contact:'Contact',instagram:'Instagram'};
 let state,version,section='photos',projectId='',openPhoto='',busy=false,dirty=false,drag,previewPath,versions;
 const picked=new Set();
@@ -33,12 +49,13 @@ const rows=path=>path==='projectPhotos'?activeProject().photos:state[path];
 const photoList=path=>path==='photos'||path==='projectPhotos';
 function note(text,error=false){status.textContent=text;status.dataset.error=String(error);}
 function updatePreview(){
-  if (preview.hidden || !frame.src) return;
+  if (!frame.src || !state) return;
   const draft = publicState(state);
   const photos = [...draft.photos,...draft.projects.flatMap(project => project.photos)];
   for (const photo of photos) {
     photo.thumb = photoUrl(photo.thumb);
     photo.full = photoUrl(photo.full);
+    if (photo.srcset) photo.srcset = photo.srcset.split(', ').map(entry => {const [src,size] = entry.split(' '); return photoUrl(src) + ' ' + size;}).join(', ');
   }
   frame.contentWindow?.postMessage({kind:'yoogeeone-archive-preview',state:draft},location.origin);
 }
@@ -63,15 +80,30 @@ function photoFields(item,path,i){
   return `<div class="photo-fields"><div class="field-grid">${select('분류',base+'category',item.category,category)}${input('대체 텍스트',base+'alt',item.alt,'text','maxlength="180"')}</div>${area('사진 설명',base+'caption',item.caption,1800)}${uploaded(path,item.id)}</div>`;
 }
 
+const uploadIcon=svg('M12 16V4M7 9l5-5 5 5M4 15v5h16v-5');
+const dropzone=path=>`<label class="dropzone" data-drop="${path}">${uploadIcon}<strong>사진 추가</strong><span>끌어다 놓거나 눌러서 선택 · JPG, PNG, WebP, HEIC · 자동으로 웹용 크기로 줄이고 위치정보를 지웁니다</span><input type="file" accept="image/*,.heic,.heif" data-upload="${path}" multiple></label>`;
+
+/* Photos as a numbered grid: drag a card to reorder, open one to edit its details below. */
 function showPhotos(photos,path){
   const project=path==='projectPhotos'?activeProject():null;
-  const thumb=item=>photoUrl(item.thumb);
-  return bulkBar(photos,path)+`<ul class="photo-list">${photos.map((item,i)=>sortable(item,path,i,photos.length,
-    `<div class="thumb" draggable="true" title="사진 드래그 정렬"><img src="${esc(thumb(item))}" alt="" loading="lazy"></div>
-    <div class="row-caption">${esc(item.alt || item.caption || '사진 '+(i+1))}${item.hidden?' <span>· 숨김</span>':''}</div>`,
-    btn('edit-photo',openPhoto===item.id?'접기':'편집')+btn('visibility',item.hidden?'공개':'숨기기')
-    +(project?btn('cover',item.id===project.cover?'대표 사진':'대표로 설정',item.id===project.cover?'disabled':''):'')
-    +btn('remove','삭제'))).join('')}</ul>`;
+  const featured=project?project.cover:state.seo.image;
+  const cards=[];
+  photos.forEach((item,i)=>{
+    const chosen=picked.has(item.id);
+    cards.push(`<li class="card${item.hidden?' is-hidden':''}${chosen?' is-picked':''}${openPhoto===item.id?' is-open':''}" data-path="${path}" data-index="${i}" data-key="${esc(item.id)}">
+      <div class="thumb" draggable="true" title="끌어서 순서 바꾸기"><img src="${esc(photoUrl(item.thumb))}" alt="${esc(item.alt)}" loading="lazy"></div>
+      <span class="card-number" aria-hidden="true">${i+1}</span>
+      <span class="card-badges">${item.id===featured?`<span class="badge">대표</span>`:''}${item.hidden?'<span class="badge muted">숨김</span>':''}</span>
+      <label class="card-pick" title="선택"><input type="checkbox" data-select aria-label="${i+1}번 사진 선택"${chosen?' checked':''}></label>
+      <div class="card-actions">${btn('edit-photo',openPhoto===item.id?'닫기':'편집')}${btn('visibility',item.hidden?'공개':'숨기기')}${btn('remove','삭제')}</div>
+    </li>`);
+    if(openPhoto===item.id)cards.push(`<li class="card-editor" data-path="${path}" data-index="${i}" data-key="${esc(item.id)}">
+      <div class="editor-preview"><img src="${esc(photoUrl(item.thumb))}" alt=""><span>${i+1}번 · ${item.width}×${item.height}px</span></div>
+      <div>${photoFields(item,path,i)}<div class="editor-actions">${btn('up','← 앞으로',!i?'disabled':'')}${btn('down','뒤로 →',i===photos.length-1?'disabled':'')}
+      ${project?btn('cover',item.id===project.cover?'프로젝트 대표 사진':'프로젝트 대표로',item.id===project.cover?'disabled':''):btn('share-image',item.id===state.seo.image?'공유 대표 사진':'공유 대표로',item.id===state.seo.image?'disabled':'')}
+      ${btn('edit-photo','닫기')}</div></div></li>`);
+  });
+  return dropzone(path)+bulkBar(photos,path)+(photos.length?`<ul class="card-grid">${cards.join('')}</ul>`:'<p class="empty-state">아직 사진이 없습니다. 위에 사진을 끌어다 놓으세요.</p>');
 }
 
 function bulkBar(photos,path){
@@ -79,15 +111,14 @@ function bulkBar(photos,path){
   const categories=[['','분류 바꾸기…'],['-','미분류로'],...state.categories.map(c=>[c.id,c.name])];
   const projectOptions=[['','프로젝트에 추가…'],...state.projects.filter(p=>p.id!==projectId||path!=='projectPhotos').map(p=>[p.id,p.title])];
   const options=list=>list.map(([id,name])=>`<option value="${esc(id)}">${esc(name)}</option>`).join('');
-  return `<div class="bulk-bar" data-bulk-path="${path}">${btn('pick-all',count===photos.length&&count?'선택 해제':'전체 선택')}`
+  return `<div class="bulk-bar${count?'':' is-empty'}" data-bulk-path="${path}">${btn('pick-all',count===photos.length&&count?'선택 해제':'전체 선택')}`
     +(count?`<strong>${count}장 선택</strong><select data-bulk="category" aria-label="선택한 사진 분류 바꾸기">${options(categories)}</select>`
     +(projectOptions.length>1?`<select data-bulk="project" aria-label="선택한 사진을 프로젝트에 추가">${options(projectOptions)}</select>`:'')
-    +btn('bulk-top','맨 위로')+btn('bulk-hide','숨기기')+btn('bulk-show','공개')+btn('bulk-remove','삭제'):'<span class="note">사진을 선택하면 한 번에 바꿀 수 있습니다.</span>')+'</div>';
+    +btn('bulk-top','맨 위로')+btn('bulk-hide','숨기기')+btn('bulk-show','공개')+btn('bulk-remove','삭제'):'<span class="note">사진을 끌어 순서를 바꾸고, 여러 장을 선택해 한 번에 바꿀 수 있습니다.</span>')+'</div>';
 }
 
 function photos(){
-  return `<div class="section-head"><span class="note">${state.photos.length}장 · 썸네일 드래그 또는 ↑↓로 정렬할 수 있습니다.</span>${uploaded('photos')}</div>`
-    + showPhotos(state.photos,'photos');
+  return showPhotos(state.photos,'photos');
 }
 
 function categories(){
@@ -105,7 +136,7 @@ function projects(){
     ${input('크레딧','project.credits',active.credits,'text','maxlength="300"')}</div>${area('프로젝트 소개','project.description',active.description,2500)}
     <div class="option-row">${check('링크를 아는 사람만 보기 (Archive 목록·검색에서 숨김)','project.unlisted',active.unlisted)}${check('가이드 형식 (사진마다 설명을 크게 표시)','project.guide',active.guide)}</div>
     <p class="note">공유 링크: <a href="${esc(live+seriesPath(active.id))}" target="_blank" rel="noopener">${esc(live+seriesPath(active.id))}</a> ${btn('copy-link','복사','data-copy="'+esc(live+seriesPath(active.id))+'"')} <span>· 홈페이지에 반영한 뒤 열립니다.</span></p>
-    <div class="section-head"><h3>프로젝트 사진</h3>${uploaded('projectPhotos')}</div>${showPhotos(active.photos,'projectPhotos')}</section>`:'');
+    <h3>프로젝트 사진</h3>${showPhotos(active.photos,'projectPhotos')}</section>`:'');
 }
 
 function site(){
@@ -183,8 +214,12 @@ function galleries(){return '<div id="gallery-root"></div>';}
 const renderers={photos,projects,categories,packages,site,seo,design,events,galleries,history};
 
 function render(focus){
-  tabs.innerHTML=Object.entries(sections).map(([id,label])=>`<button type="button" data-panel="${id}" aria-pressed="${section===id}">${label}</button>`).join('');
+  tabs.innerHTML=groups.map(([group,ids])=>`<p class="nav-group">${group}</p>`+ids.map(id=>`<button type="button" data-panel="${id}" aria-pressed="${section===id}">${icons[id]}<span>${sections[id]}</span></button>`).join('')).join('');
   title.textContent=sections[section];
+  const hidden=list=>list.filter(item=>item.hidden).length;
+  meta.textContent=section==='photos'?`전체 ${state.photos.length}장`+(hidden(state.photos)?` · 숨김 ${hidden(state.photos)}장`:'')
+    :section==='projects'?`${state.projects.length}개`:section==='packages'?`${state.packages.length}개`:section==='events'?`${state.events.length}개`:'';
+  syncPreview();
   fields.innerHTML=renderers[section]();
   form.dataset.standalone=String(standalone.has(section));
   if(section==='galleries')mountGalleries(fields.querySelector('#gallery-root'),{store,note,contact:state.contact});
@@ -221,7 +256,6 @@ tabs.addEventListener('click',event=>{
   openPhoto='';picked.clear();
   render();
   tabs.querySelector('[aria-pressed=true]')?.focus();
-  if(section==='design'&&preview.hidden)document.querySelector('#preview-toggle').click();
 });
 fields.addEventListener('input',event=>{
   const el=event.target,path=el.dataset.field;
@@ -277,6 +311,7 @@ fields.addEventListener('click',event=>{
   }
   if(action==='visibility')item.hidden=!item.hidden;
   if(action==='cover')activeProject().cover=item.id;
+  if(action==='share-image')state.seo.image=item.id;
   mark();
   render();
 });
@@ -338,6 +373,21 @@ async function loadVersion(sha){
   finally{lock(false);}
 }
 
+fields.addEventListener('dragover',event=>{
+  const zone=event.target.closest('[data-drop]');
+  if(!zone||drag||!event.dataTransfer.types.includes('Files'))return;
+  event.preventDefault();
+  zone.classList.add('is-over');
+});
+fields.addEventListener('dragleave',event=>event.target.closest('[data-drop]')?.classList.remove('is-over'));
+fields.addEventListener('drop',event=>{
+  const zone=event.target.closest('[data-drop]');
+  if(!zone||drag||busy)return;
+  event.preventDefault();
+  zone.classList.remove('is-over');
+  const files=[...event.dataTransfer.files].filter(file=>file.type.startsWith('image/')||/\.hei[cf]$/i.test(file.name));
+  if(files.length)uploadFiles({dataset:{upload:zone.dataset.drop},files,value:''});
+});
 fields.addEventListener('dragstart',event=>{
   const grip=event.target.closest('.grip,.thumb');
   if(!grip||busy)return;
@@ -416,6 +466,7 @@ fields.addEventListener('change',event=>{
   if('select' in input.dataset){
     const id=input.closest('[data-key]').dataset.key;
     if(input.checked)picked.add(id);else picked.delete(id);
+    input.closest('.card')?.classList.toggle('is-picked',input.checked);
     const bar=input.closest('[data-path]').dataset.path;
     return rerenderBulk(bar);
   }
@@ -432,20 +483,27 @@ fields.addEventListener('change',event=>{
     return file.text();
   });
 });
-document.querySelector('#preview-toggle').addEventListener('click',event=>{
-  preview.hidden=!preview.hidden;
-  event.currentTarget.setAttribute('aria-expanded',String(!preview.hidden));
-  if(!preview.hidden){
-    const target=section==='projects'&&projectId?'/?preview=1&series='+encodeURIComponent(projectId):'/?preview=1';
-    if(target!==previewPath){frame.src=target;previewPath=target;}
-    else updatePreview();
-  }
-});
+function syncPreview(){
+  if(!state)return;
+  const target=section==='projects'&&projectId?'/?preview=1&series='+encodeURIComponent(projectId):'/?preview=1';
+  if(target!==previewPath){frame.src=target;previewPath=target;}
+}
+/* The preview renders the real site at phone or desktop width and scales it to fit the panel. */
+function fitPreview(){
+  const desktop=device.dataset.mode==='desktop';
+  const width=desktop?1280:390, height=desktop?820:844;
+  const scale=device.querySelector('.screen').clientWidth/width;
+  frame.style.width=width+'px';frame.style.height=height+'px';
+  frame.style.transform=`scale(${scale})`;
+  device.style.setProperty('--screen-height',Math.round(height*scale)+'px');
+}
+new ResizeObserver(fitPreview).observe(device);
 frame.addEventListener('load',updatePreview);
 preview.addEventListener('click',event=>{
   const button=event.target.closest('[data-viewport]');
   if(!button)return;
-  frame.dataset.mobile=String(button.dataset.viewport==='mobile');
+  device.dataset.mode=button.dataset.viewport;
+  fitPreview();
   preview.querySelectorAll('[data-viewport]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
 });
 form.addEventListener('submit',async event=>{
