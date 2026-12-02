@@ -59,9 +59,9 @@
   "photos": [
     {
       "id": "esmod-group",
-      "full": "/assets/photos/full/esmod-group.webp",
-      "thumb": "/assets/photos/thumb/esmod-group.webp",
-      "srcset": "/assets/photos/thumb/esmod-group.webp 720w, /assets/photos/full/esmod-group.webp 1875w",
+      "full": "/archive/esmod-group.jpg",
+      "thumb": "/archive/esmod-group.jpg",
+      "srcset": "",
       "width": 1875,
       "height": 2500,
       "category": "editorial",
@@ -97,7 +97,7 @@
       "srcset": "/assets/photos/thumb/lookbook_4.webp 600w, /assets/photos/full/lookbook_4.webp 1500w",
       "width": 1500,
       "height": 2000,
-      "category": "lookbook",
+      "category": "campaign",
       "caption": "",
       "alt": ""
     },
@@ -350,7 +350,7 @@
       "srcset": "/assets/photos/thumb/lookbook_studio_27_resize.webp 600w, /assets/photos/full/lookbook_studio_27_resize.webp 1500w",
       "width": 1500,
       "height": 2000,
-      "category": "lookbook",
+      "category": "campaign",
       "caption": "",
       "alt": ""
     },
@@ -394,7 +394,7 @@
       "srcset": "/assets/photos/thumb/lookbook_studio_30_resize.webp 565w, /assets/photos/full/lookbook_studio_30_resize.webp 1413w",
       "width": 1413,
       "height": 2000,
-      "category": "lookbook",
+      "category": "campaign",
       "caption": "",
       "alt": ""
     },
@@ -405,7 +405,7 @@
       "srcset": "/assets/photos/thumb/lookbook_studio_31_resize.webp 533w, /assets/photos/full/lookbook_studio_31_resize.webp 1334w",
       "width": 1334,
       "height": 2000,
-      "category": "lookbook",
+      "category": "campaign",
       "caption": "",
       "alt": ""
     },
@@ -537,7 +537,7 @@
       "srcset": "/assets/photos/thumb/lookbook_studio_44_resize.webp 600w, /assets/photos/full/lookbook_studio_44_resize.webp 1600w",
       "width": 1600,
       "height": 1600,
-      "category": "lookbook",
+      "category": "campaign",
       "caption": "",
       "alt": ""
     },
@@ -708,9 +708,9 @@
     },
     {
       "id": "cf3e1820-8d43-4d82-9bf1-672f00aba837",
-      "full": "/assets/photos/full/cf3e1820-8d43-4d82-9bf1-672f00aba837.webp",
-      "thumb": "/assets/photos/thumb/cf3e1820-8d43-4d82-9bf1-672f00aba837.webp",
-      "srcset": "/assets/photos/thumb/cf3e1820-8d43-4d82-9bf1-672f00aba837.webp 768w, /assets/photos/full/cf3e1820-8d43-4d82-9bf1-672f00aba837.webp 1440w",
+      "full": "/assets/photos/uploads/cf3e1820-8d43-4d82-9bf1-672f00aba837.jpg",
+      "thumb": "/assets/photos/uploads/cf3e1820-8d43-4d82-9bf1-672f00aba837.jpg",
+      "srcset": "",
       "width": 1440,
       "height": 1800,
       "alt": "",
@@ -720,7 +720,14 @@
   ],
   "projects": [],
   "events": [],
-  "packages": [],
+  "packages": [
+    {
+      "id": "83c0d29c-e618-4c34-91f7-63711f2077d4",
+      "name": "새 촬영 상품",
+      "price": "",
+      "description": ""
+    }
+  ],
   "seo": {
     "title": "YOOGEEONE 유지원 | 서울 패션·커머셜 포토그래퍼",
     "description": "서울 송파 패션·커머셜 포토그래퍼 유지원(YOOGEEONE)의 포트폴리오. 패션 룩북, 에디토리얼, 캠페인과 모델·배우·스포츠 프로필 촬영을 스튜디오 석양대로에서 진행합니다.",
