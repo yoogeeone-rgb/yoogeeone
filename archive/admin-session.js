@@ -75,7 +75,7 @@ export function stagePhoto(file, id = crypto.randomUUID(), suffix = '') {
 
 export const store = () => client;
 
-export async function publishArchive(state, version, progress) {
+export async function publishArchive(state, version, progress, more = []) {
   const visible = publicState(state);
   const publishedPaths = pathsOf(visible);
   const usedPaths = pathsOf(state);
@@ -87,7 +87,7 @@ export async function publishArchive(state, version, progress) {
     extra = seoFiles(visible,template,existing);
     if (!extra.length) seoWarning = 'index.html에 검색 설정 표시가 없어 공유 미리보기는 바꾸지 않았습니다.';
   } catch { seoWarning = '검색·공유 파일을 만들지 못해 사진 목록만 저장했습니다.'; }
-  const result = await client.publish(visible,version,publishedFiles,extra,progress);
+  const result = await client.publish(visible,version,publishedFiles,[...extra,...more],progress);
   const warning = await writeDraft({version:result.version,state,files:privateFiles}).then(
     () => '',
     () => '숨긴 항목을 이 브라우저에 저장하지 못했습니다.',

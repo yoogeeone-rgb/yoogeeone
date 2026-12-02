@@ -198,3 +198,25 @@ html:has(body.manager),body.manager{overflow-x:clip;overscroll-behavior-x:none}
   .manage-row{grid-template-columns:1fr}
   .row-controls{justify-content:flex-start}
 }
+
+/* Wardrobe guide editor */
+.w-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 22px}
+.w-tabs button{min-height:34px;padding:5px 13px;font-size:13.5px}
+.w-tabs button[aria-pressed=true]{background:var(--ink);color:#0b0b0a;border-color:var(--ink);font-weight:600}
+.w-tabs button span{opacity:.55;margin-left:3px;font-size:12px}
+.w-group{margin:10px 0 22px}
+.w-group-head{display:grid;grid-template-columns:1fr 2fr auto;gap:10px;align-items:end;margin-bottom:4px}
+.w-card .w-visual{position:absolute;inset:0}
+.w-card .w-visual img{width:100%;height:100%;object-fit:cover;display:block}
+.w-swatch{position:absolute;inset:0;display:grid;grid-template-rows:3fr 1fr}
+.w-swatch i{display:block}
+.w-name{position:absolute;left:0;right:0;bottom:0;padding:26px 10px 9px;font-size:13px;font-weight:600;color:#fff;background:linear-gradient(transparent,#000a);pointer-events:none}
+.w-card:hover .w-name,.w-card:focus-within .w-name{opacity:0}
+.w-card .card-actions{padding-left:8px}
+.card-editor .upload{margin-top:10px}
+.card-editor .editor-preview button{margin-top:6px}
+@media(max-width:820px){.w-group-head{grid-template-columns:1fr}}
+.card-editor .upload{position:relative;display:flex;justify-content:center;width:100%;white-space:nowrap}
+.card-editor .upload input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.card-editor .upload:focus-within{outline:2px solid var(--accent)}
+.card-editor .editor-preview button{width:100%}
