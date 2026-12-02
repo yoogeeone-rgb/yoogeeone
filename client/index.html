@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Client Gallery — YOOGEEONE</title>
+<link rel="icon" href="/assets/logo.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Space+Mono&display=swap">
+<link rel="stylesheet" href="/archive/client.css?v=1">
+<script type="module" src="/archive/client.js?v=1"></script>
+</head>
+<body>
+<header class="client-top"><a href="/" class="client-brand">YOOGEEONE</a><span class="client-label">Client Gallery</span></header>
+<main>
+<form class="unlock" hidden>
+  <h1>비공개 갤러리</h1>
+  <p>작가에게 받은 비밀번호를 입력해 주세요.</p>
+  <label for="password">비밀번호</label>
+  <input id="password" type="password" autocomplete="current-password" required>
+  <button type="submit">열기</button>
+  <p class="message" role="status" aria-live="polite"></p>
+</form>
+<section class="gallery" hidden>
+  <div class="intro"><h1></h1><p class="count"></p><p class="welcome"></p></div>
+  <nav class="tools" aria-label="사진 보기"><button type="button" data-view="all" aria-pressed="true">전체</button><button type="button" data-view="picked" aria-pressed="false">고른 사진 <span data-picked-count>0</span></button></nav>
+  <p class="guide">마음에 드는 사진의 ♡를 눌러 고른 뒤, 아래 <b>선택 보내기</b>를 눌러 주세요. 고른 사진은 이 기기에 저장됩니다.</p>
+  <ul class="grid" aria-label="갤러리 사진"></ul>
+  <p class="empty" hidden>아직 고른 사진이 없습니다.</p>
+</section>
+<p class="status" role="status" aria-live="polite"></p>
+</main>
+<div class="select-bar" hidden><span data-summary></span><button type="button" data-send>선택 보내기</button><button type="button" data-copy>목록 복사</button></div>
+<dialog class="lightbox" aria-label="사진 크게 보기">
+  <button type="button" class="close" aria-label="닫기">Close ×</button>
+  <button type="button" class="prev" aria-label="이전 사진">←</button>
+  <figure><img alt=""><figcaption><span data-name></span><span data-position></span></figcaption></figure>
+  <button type="button" class="next" aria-label="다음 사진">→</button>
+  <div class="lightbox-actions"><button type="button" data-heart aria-pressed="false">♡ 고르기</button><a data-download hidden>내려받기</a></div>
+</dialog>
+</body>
+</html>

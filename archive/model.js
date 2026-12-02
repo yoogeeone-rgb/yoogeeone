@@ -59,13 +59,43 @@ export function stateIssue(state) {
     && (item.cover === '' || item.photos.some(photo=>photo.id === item.cover)))) return '프로젝트의 제목·대표 사진·내용을 확인해 주세요.';
   if (!validList(state.events,160,item=>validDate(item.date) && filled(item.title,140)
     && (item.source === undefined || item.source === 'sheet'))) return '일정에 유효한 날짜와 제목을 입력해 주세요.';
+  if (!validList(state.projects,120,item=>typeof item.unlisted === 'boolean' && typeof item.guide === 'boolean')) return '프로젝트 공개 방식을 확인해 주세요.';
+  if (!validList(state.packages,40,item=>filled(item.name,80) && text(item.price,60) && text(item.description,800)
+    && typeof item.hidden === 'boolean')) return '촬영 상품의 이름과 가격을 확인해 주세요.';
+  const s = state.seo;
+  if (!isRecord(s) || !text(s.description,200) || !text(s.image,64)) return '검색·공유 설정을 확인해 주세요.';
+  if (!isRecord(state.inquiry) || typeof state.inquiry.enabled !== 'boolean' || !text(state.inquiry.note,400)) return '문의 양식 설정을 확인해 주세요.';
+  if (!analyticsValid(state.analytics)) return 'GoatCounter 코드는 영문 소문자·숫자·하이픈만 쓸 수 있습니다.';
+  const w = state.watermark;
+  if (!isRecord(w) || typeof w.enabled !== 'boolean' || !text(w.text,60) || !Object.hasOwn(watermarkPositions,w.position)
+    || !integer(w.opacity,10,90)) return '워터마크 설정을 확인해 주세요.';
   return '';
+}
+
+export const watermarkPositions = {br:'오른쪽 아래',bl:'왼쪽 아래',center:'가운데'};
+export const analyticsValid = value => value === '' || (typeof value === 'string' && /^[a-z0-9-]{1,50}$/.test(value));
+
+/* Fill settings added after the first archive snapshot so older files keep working. */
+export function normalize(state) {
+  const record = value => isRecord(value) ? value : {};
+  const seo = record(state.seo), inquiry = record(state.inquiry), watermark = record(state.watermark);
+  return {
+    ...state,
+    projects:(state.projects ?? []).map(project => ({unlisted:false,guide:false,...project})),
+    events:state.events ?? [],
+    packages:Array.isArray(state.packages) ? state.packages : [],
+    seo:{description:'',image:'',...seo},
+    inquiry:{enabled:true,note:'',...inquiry},
+    analytics:typeof state.analytics === 'string' ? state.analytics : '',
+    watermark:{enabled:false,text:'',position:'br',opacity:45,...watermark},
+  };
 }
 
 export function publicState(state) {
   const shown = photos => photos.filter(photo=>!photo.hidden).map(({hidden,...photo})=>photo);
   return {
     ...state,
+    packages:(state.packages ?? []).filter(item=>!item.hidden).map(({hidden,...item})=>item),
     photos:shown(state.photos),
     projects:state.projects.filter(project=>!project.hidden).map(({hidden,...project})=>{
       const photos = shown(project.photos);

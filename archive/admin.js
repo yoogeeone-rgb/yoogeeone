@@ -1,6 +1,10 @@
-import {fonts,colors,layouts,stateIssue,publicState} from './model.js';
-import {bindLogin,photoUrl,stagePhoto,publishArchive,readCalendar} from './admin-session.js';
+import {fonts,colors,layouts,stateIssue,publicState,normalize,watermarkPositions} from './model.js';
+import {bindLogin,photoUrl,stagePhoto,publishArchive,readCalendar,store} from './admin-session.js';
 import {parseSchedule} from './schedule.js';
+import {preparePhoto} from './image-tools.js';
+import {seriesPath} from './seo.js';
+import {live} from './config.js';
+import {mountGalleries} from './admin-galleries.js';
 
 const tabs=document.querySelector('#panel-tabs');
 const title=document.querySelector('#panel-title');
@@ -11,10 +15,11 @@ const status=document.querySelector('#status');
 const workspace=document.querySelector('#workspace');
 const frame=document.querySelector('#draft-frame');
 const preview=document.querySelector('#preview');
-const mediaTypes=new Set(['image/jpeg','image/png','image/webp','image/avif']);
-const sections={photos:'아카이브 사진',projects:'프로젝트',categories:'분류',site:'메뉴·연락처',design:'색상·글꼴',events:'일정'};
+const sections={photos:'아카이브 사진',projects:'프로젝트·가이드',categories:'분류',packages:'촬영 상품',site:'메뉴·연락처',seo:'검색·공유·통계',design:'색상·글꼴',events:'일정',galleries:'고객 갤러리',history:'변경 기록'};
+const standalone=new Set(['galleries','history']);
 const labelByPage={portfolio:'Portfolio',contact:'Contact',instagram:'Instagram'};
-let state,version,section='photos',projectId='',openPhoto='',busy=false,dirty=false,drag,previewPath;
+let state,version,section='photos',projectId='',openPhoto='',busy=false,dirty=false,drag,previewPath,versions;
+const picked=new Set();
 const esc=value=>String(value??'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
 const objectId=()=>crypto.randomUUID();
 const btn=(action,label,options='')=>`<button type="button" data-action="${action}" ${options}>${esc(label)}</button>`;
@@ -46,7 +51,7 @@ function mark(){
 
 function sortable(item,path,i,length,content,controls=''){
   return `<li class="manage-row" data-path="${path}" data-index="${i}" data-key="${esc(item.id)}">
-    <div class="row-content"><span class="grip" draggable="true" title="드래그 정렬" aria-hidden="true">⠿</span>${content}</div>
+    <div class="row-content">${photoList(path)?`<input type="checkbox" class="pick" data-select aria-label="선택"${picked.has(item.id)?' checked':''}>`:''}<span class="grip" draggable="true" title="드래그 정렬" aria-hidden="true">⠿</span>${content}</div>
     <div class="row-controls">${btn('up','↑','aria-label="위로 이동"'+(!i?' disabled':''))}${btn('down','↓','aria-label="아래로 이동"'+(i===length-1?' disabled':''))}${controls}</div>
     ${openPhoto===item.id&&photoList(path)?photoFields(item,path,i):''}</li>`;
 }
@@ -61,12 +66,23 @@ function photoFields(item,path,i){
 function showPhotos(photos,path){
   const project=path==='projectPhotos'?activeProject():null;
   const thumb=item=>photoUrl(item.thumb);
-  return `<ul class="photo-list">${photos.map((item,i)=>sortable(item,path,i,photos.length,
+  return bulkBar(photos,path)+`<ul class="photo-list">${photos.map((item,i)=>sortable(item,path,i,photos.length,
     `<div class="thumb" draggable="true" title="사진 드래그 정렬"><img src="${esc(thumb(item))}" alt="" loading="lazy"></div>
     <div class="row-caption">${esc(item.alt || item.caption || '사진 '+(i+1))}${item.hidden?' <span>· 숨김</span>':''}</div>`,
     btn('edit-photo',openPhoto===item.id?'접기':'편집')+btn('visibility',item.hidden?'공개':'숨기기')
     +(project?btn('cover',item.id===project.cover?'대표 사진':'대표로 설정',item.id===project.cover?'disabled':''):'')
     +btn('remove','삭제'))).join('')}</ul>`;
+}
+
+function bulkBar(photos,path){
+  const count=photos.filter(item=>picked.has(item.id)).length;
+  const categories=[['','분류 바꾸기…'],['-','미분류로'],...state.categories.map(c=>[c.id,c.name])];
+  const projectOptions=[['','프로젝트에 추가…'],...state.projects.filter(p=>p.id!==projectId||path!=='projectPhotos').map(p=>[p.id,p.title])];
+  const options=list=>list.map(([id,name])=>`<option value="${esc(id)}">${esc(name)}</option>`).join('');
+  return `<div class="bulk-bar" data-bulk-path="${path}">${btn('pick-all',count===photos.length&&count?'선택 해제':'전체 선택')}`
+    +(count?`<strong>${count}장 선택</strong><select data-bulk="category" aria-label="선택한 사진 분류 바꾸기">${options(categories)}</select>`
+    +(projectOptions.length>1?`<select data-bulk="project" aria-label="선택한 사진을 프로젝트에 추가">${options(projectOptions)}</select>`:'')
+    +btn('bulk-top','맨 위로')+btn('bulk-hide','숨기기')+btn('bulk-show','공개')+btn('bulk-remove','삭제'):'<span class="note">사진을 선택하면 한 번에 바꿀 수 있습니다.</span>')+'</div>';
 }
 
 function photos(){
@@ -84,9 +100,11 @@ function projects(){
   return '<div class="section-head"><span class="note">사진을 프로젝트별로 모으면 Archive에서 시리즈로 열 수 있습니다.</span>'+btn('add-project','프로젝트 추가')+'</div>'
     + '<ul class="entry-list">'+state.projects.map((item,i)=>sortable(item,'projects',i,state.projects.length,
     `<span>${esc(item.title)} · ${item.photos.length}장${item.hidden?' · 숨김':''}</span>`,
-    btn('edit-project',item.id===projectId?'편집 중':'편집')+btn('visibility',item.hidden?'공개':'숨기기')+btn('remove','삭제'))).join('')+'</ul>'
+    `${item.unlisted?' <span class="tag">링크 전용</span>':''}${item.guide?' <span class="tag">가이드</span>':''}`+btn('edit-project',item.id===projectId?'편집 중':'편집')+btn('visibility',item.hidden?'공개':'숨기기')+btn('remove','삭제'))).join('')+'</ul>'
     + (active?`<section class="project-editor"><div class="field-grid">${input('프로젝트 이름','project.title',active.title,'text','maxlength="140"')}
     ${input('크레딧','project.credits',active.credits,'text','maxlength="300"')}</div>${area('프로젝트 소개','project.description',active.description,2500)}
+    <div class="option-row">${check('링크를 아는 사람만 보기 (Archive 목록·검색에서 숨김)','project.unlisted',active.unlisted)}${check('가이드 형식 (사진마다 설명을 크게 표시)','project.guide',active.guide)}</div>
+    <p class="note">공유 링크: <a href="${esc(live+seriesPath(active.id))}" target="_blank" rel="noopener">${esc(live+seriesPath(active.id))}</a> ${btn('copy-link','복사','data-copy="'+esc(live+seriesPath(active.id))+'"')} <span>· 홈페이지에 반영한 뒤 열립니다.</span></p>
     <div class="section-head"><h3>프로젝트 사진</h3>${uploaded('projectPhotos')}</div>${showPhotos(active.photos,'projectPhotos')}</section>`:'');
 }
 
@@ -109,7 +127,12 @@ function design(){
     +input('PC 열 수','theme.columns',t.columns,'number','min="2" max="5"')+input('모바일 열 수','theme.mobileColumns',t.mobileColumns,'number','min="1" max="2"')
     +input('사진 간격 (px)','theme.gap',t.gap,'number','min="6" max="40"')+'</div>'
     +check('작성한 설명을 사진 아래에도 표시','theme.captions',t.captions)
-    +'<p class="note">설명은 사진 확대 화면에도 나타납니다.</p>';
+    +'<p class="note">설명은 사진 확대 화면에도 나타납니다.</p>'
+    +'<h3>업로드 워터마크</h3><p class="note">켜 두면 이후 올리는 사진에 글자가 새겨집니다. 이미 올린 사진은 바뀌지 않습니다.</p>'
+    +check('새로 올리는 사진에 워터마크 넣기','watermark.enabled',state.watermark.enabled)
+    +'<div class="field-grid">'+input('워터마크 글자','watermark.text',state.watermark.text,'text','maxlength="60" placeholder="© '+esc(state.brand)+'"')
+    +select('위치','watermark.position',state.watermark.position,Object.entries(watermarkPositions))
+    +input('불투명도 (%)','watermark.opacity',state.watermark.opacity,'number','min="10" max="90"')+'</div>';
 }
 
 function events(){
@@ -120,12 +143,47 @@ function events(){
     +'<ul class="entry-list">'+state.events.map((item,i)=>sortable(item,'events',i,state.events.length,
     input('날짜','events.'+i+'.date',item.date,'date')+input('일정','events.'+i+'.title',item.title,'text','maxlength="140"'),btn('remove','삭제'))).join('')+'</ul>';
 }
-const renderers={photos,projects,categories,site,design,events};
+function packages(){
+  return '<div class="section-head"><span class="note">공개한 상품은 Contact 창과 문의 양식에 표시됩니다.</span>'+btn('add-package','상품 추가')+'</div>'
+    +'<ul class="entry-list">'+state.packages.map((item,i)=>sortable(item,'packages',i,state.packages.length,
+    `<div class="package-fields"><div class="field-grid">${input('상품 이름','packages.'+i+'.name',item.name,'text','maxlength="80"')}${input('가격 (예: 300,000원~)','packages.'+i+'.price',item.price,'text','maxlength="60"')}</div>${area('구성·설명','packages.'+i+'.description',item.description,800)}</div>`,
+    btn('visibility',item.hidden?'공개':'숨기기')+btn('remove','삭제'))).join('')+'</ul>';
+}
+
+function seo(){
+  const choices=[['','첫 번째 아카이브 사진'],...state.photos.filter(p=>!p.hidden).map((p,i)=>[p.id,(i+1)+'. '+(p.alt||p.caption||'사진').slice(0,40)])];
+  const chosen=state.photos.find(p=>p.id===state.seo.image)??state.photos.find(p=>!p.hidden);
+  const code=state.analytics;
+  return '<h3>검색·공유 미리보기</h3><p class="note">카카오톡·인스타그램 DM·검색 결과에 보이는 설명과 사진입니다. 프로젝트마다 공유 페이지와 sitemap.xml이 함께 만들어집니다.</p>'
+    +area('사이트 설명 (160자 안팎)','seo.description',state.seo.description,200)
+    +`<div class="seo-pick">${select('대표 공유 사진','seo.image',state.seo.image,choices)}${chosen?`<img src="${esc(photoUrl(chosen.thumb))}" alt="">`:''}</div>`
+    +'<h3>문의 양식</h3>'+check('Contact 창에 촬영 문의 양식 표시','inquiry.enabled',state.inquiry.enabled)
+    +area('문의 양식 안내 문구','inquiry.note',state.inquiry.note,400)
+    +'<p class="note">문의 내용은 방문자의 메일 앱으로 작성되어 '+esc(state.contact.email)+' 으로 보내집니다. 일정 탭에 등록한 날짜는 예약이 찬 날로 안내됩니다.</p>'
+    +'<h3>방문 통계</h3><p class="note">무료 GoatCounter 계정을 만들고 코드(예: yoogeeone)를 넣으면 방문 수와 많이 본 사진·프로젝트가 집계됩니다. 쿠키를 쓰지 않습니다.</p>'
+    +'<div class="field-grid">'+input('GoatCounter 코드','analytics',code,'text','maxlength="50" pattern="[a-z0-9-]+" autocapitalize="off" spellcheck="false"')
+    +'<p class="note">'+(code?`<a href="https://${esc(code)}.goatcounter.com" target="_blank" rel="noopener">통계 대시보드 열기 ↗</a>`:'<a href="https://www.goatcounter.com/signup" target="_blank" rel="noopener">GoatCounter 가입 ↗</a>')+'</p></div>';
+}
+
+function history(){
+  if(!versions){
+    store().history().then(list=>{versions=list;if(section==='history')render();},error=>{versions=[];note(error.message,true);if(section==='history')render();});
+    return '<p class="note">변경 기록을 불러오는 중입니다.</p>';
+  }
+  const format=date=>date?new Date(date).toLocaleString('ko-KR',{dateStyle:'medium',timeStyle:'short'}):'';
+  return '<div class="section-head"><p class="note">저장할 때마다 GitHub에 기록이 남습니다. 버전을 불러오면 편집 화면에 열리고, 홈페이지에 반영해야 실제로 되돌려집니다.</p>'+btn('reload-history','새로고침')+'</div>'
+    +'<ul class="entry-list">'+versions.map((item,i)=>`<li class="manage-row" data-version="${esc(item.sha)}"><div class="row-content"><span>${esc(format(item.date))}</span><span class="note">${esc(item.message)} · ${esc(item.sha.slice(0,7))}${i===0?' · 현재 버전':''}</span></div><div class="row-controls">${i?btn('load-version','이 버전 불러오기'):''}</div></li>`).join('')+'</ul>';
+}
+
+function galleries(){return '<div id="gallery-root"></div>';}
+const renderers={photos,projects,categories,packages,site,seo,design,events,galleries,history};
 
 function render(focus){
   tabs.innerHTML=Object.entries(sections).map(([id,label])=>`<button type="button" data-panel="${id}" aria-pressed="${section===id}">${label}</button>`).join('');
   title.textContent=sections[section];
   fields.innerHTML=renderers[section]();
+  form.dataset.standalone=String(standalone.has(section));
+  if(section==='galleries')mountGalleries(fields.querySelector('#gallery-root'),{store,note,contact:state.contact});
   if(focus) fields.querySelector(focus)?.focus();
 }
 function move(path,from,to){
@@ -137,12 +195,14 @@ function move(path,from,to){
 }
 function remove(path,index){
   const items=rows(path), entry=items[index];
-  if ((photoList(path)||path==='projects'||path==='categories')&&!confirm('이 항목을 삭제할까요? 홈페이지에 반영하기 전까지 공개 화면에는 그대로 표시됩니다.')) return;
+  if ((photoList(path)||['projects','categories','packages'].includes(path))&&!confirm('이 항목을 삭제할까요? 홈페이지에 반영하기 전까지 공개 화면에는 그대로 표시됩니다.')) return;
   if (path==='categories') {
     for (const photo of [...state.photos,...state.projects.flatMap(project=>project.photos)]) if (photo.category===entry.id) photo.category='';
   }
   if(path==='projects'&&projectId===entry.id)projectId='';
   if(path==='projectPhotos'&&activeProject().cover===entry.id)activeProject().cover='';
+  if(path==='photos'&&state.seo.image===entry.id)state.seo.image='';
+  picked.delete(entry.id);
   items.splice(index,1);
   mark();
   render();
@@ -154,7 +214,7 @@ tabs.addEventListener('click',event=>{
   const button=event.target.closest('[data-panel]');
   if(!button||busy)return;
   section=button.dataset.panel;
-  openPhoto='';
+  openPhoto='';picked.clear();
   render();
   tabs.querySelector('[aria-pressed=true]')?.focus();
   if(section==='design'&&preview.hidden)document.querySelector('#preview-toggle').click();
@@ -184,7 +244,16 @@ fields.addEventListener('click',event=>{
   if(action==='up'||action==='down')return move(path,index,index+(action==='up'?-1:1));
   if(action==='remove')return remove(path,index);
   if(action==='edit-photo'){openPhoto=openPhoto===item.id?'':item.id;return render();}
-  if(action==='edit-project'){projectId=item.id;openPhoto='';return render('[data-field="project.title"]');}
+  if(action==='edit-project'){projectId=item.id;openPhoto='';picked.clear();return render('[data-field="project.title"]');}
+  if(action==='copy-link'){navigator.clipboard?.writeText(target.dataset.copy).then(()=>note('링크를 복사했습니다.'),()=>note(target.dataset.copy));return;}
+  if(action==='reload-history'){versions=undefined;return render();}
+  if(action==='load-version')return loadVersion(target.closest('[data-version]').dataset.version);
+  const bulkPath=target.closest('[data-bulk-path]')?.dataset.bulkPath;
+  if(bulkPath)return bulk(bulkPath,action);
+  if(action==='add-package') {
+    state.packages.push({id:objectId(),name:'새 촬영 상품',price:'',description:'',hidden:false});
+    mark();return render(`[data-field="packages.${state.packages.length-1}.name"]`);
+  }
   if(action==='sheet-link') {
     const url=fields.querySelector('#sheet-url').value.trim();
     return importSheet(() => readCalendar(url));
@@ -195,7 +264,7 @@ fields.addEventListener('click',event=>{
   }
   if(action==='add-project') {
     projectId=objectId();
-    state.projects.push({id:projectId,title:'새 프로젝트',description:'',credits:'',cover:'',photos:[],hidden:true});
+    state.projects.push({id:projectId,title:'새 프로젝트',description:'',credits:'',cover:'',photos:[],hidden:true,unlisted:false,guide:false});
     mark();return render('[data-field="project.title"]');
   }
   if(action==='add-event') {
@@ -207,6 +276,63 @@ fields.addEventListener('click',event=>{
   mark();
   render();
 });
+
+function rerenderBulk(path){
+  const bar=fields.querySelector(`[data-bulk-path="${path}"]`);
+  if(bar)bar.outerHTML=bulkBar(rows(path),path);
+}
+function bulk(path,action,value){
+  const items=rows(path);
+  const chosen=items.filter(item=>picked.has(item.id));
+  if(action==='pick-all'){
+    const all=chosen.length===items.length&&items.length;
+    picked.clear();
+    if(!all)items.forEach(item=>picked.add(item.id));
+    return render();
+  }
+  if(!chosen.length)return;
+  if(action==='bulk-remove'){
+    if(!confirm(`선택한 사진 ${chosen.length}장을 삭제할까요? 홈페이지에 반영하기 전까지 공개 화면에는 그대로 표시됩니다.`))return;
+    const project=path==='projectPhotos'?activeProject():null;
+    if(project&&picked.has(project.cover))project.cover='';
+    if(path==='photos'&&picked.has(state.seo.image))state.seo.image='';
+    const kept=items.filter(item=>!picked.has(item.id));
+    items.splice(0,items.length,...kept);
+    picked.clear();
+  }
+  if(action==='bulk-top'){
+    const rest=items.filter(item=>!picked.has(item.id));
+    items.splice(0,items.length,...chosen,...rest);
+  }
+  if(action==='bulk-hide'||action==='bulk-show')chosen.forEach(item=>item.hidden=action==='bulk-hide');
+  if(action==='category')chosen.forEach(item=>item.category=value==='-'?'':value);
+  if(action==='project'){
+    const project=state.projects.find(item=>item.id===value);
+    const existing=new Set(project.photos.map(photo=>photo.full));
+    const added=chosen.filter(item=>!existing.has(item.full)).map(item=>({...item,id:objectId(),hidden:false}));
+    if(project.photos.length+added.length>300)return note('프로젝트에는 사진을 300장까지 넣을 수 있습니다.',true);
+    project.photos.push(...added);
+    note(`${project.title}에 ${added.length}장을 추가했습니다.`);
+    mark();return render();
+  }
+  mark();
+  render();
+}
+
+async function loadVersion(sha){
+  if(dirty&&!confirm('저장하지 않은 변경이 있습니다. 이 버전을 불러오면 지금 변경은 사라집니다. 계속할까요?'))return;
+  lock(true);
+  try{
+    const old=normalize(await store().readVersion(sha));
+    const flag=list=>list.map(item=>({...item,hidden:false}));
+    state={...old,packages:flag(old.packages),photos:flag(old.photos),projects:old.projects.map(project=>({...project,hidden:false,photos:flag(project.photos)}))};
+    projectId='';openPhoto='';picked.clear();
+    mark();
+    note('예전 버전을 불러왔습니다. 확인한 뒤 홈페이지에 반영하면 되돌려집니다.');
+    section='photos';render();
+  }catch(error){note(error.message,true);}
+  finally{lock(false);}
+}
 
 fields.addEventListener('dragstart',event=>{
   const grip=event.target.closest('.grip,.thumb');
@@ -232,29 +358,6 @@ fields.addEventListener('drop',event=>{
 });
 fields.addEventListener('dragend',()=>{drag=undefined;fields.querySelector('.drop')?.classList.remove('drop');});
 
-async function photoFile(source){
-  let file=source;
-  const heic=/heic|heif/i.test(file.type)||/\.hei[cf]$/i.test(file.name);
-  if(!heic&&!mediaTypes.has(file.type))throw new Error('JPG, PNG, WebP, AVIF, HEIC 사진을 선택해 주세요.');
-  const url=URL.createObjectURL(file), image=new Image();
-  image.src=url;
-  try {
-    await image.decode();
-    let width=image.naturalWidth,height=image.naturalHeight;
-    if(heic||file.size>12*1024*1024) {
-      if(!width||!height)throw new Error('이미지 크기를 읽지 못했습니다.');
-      const canvas=document.createElement('canvas'), scale=Math.min(1,4200/Math.max(width,height));
-      width=Math.max(1,Math.round(width*scale));height=Math.max(1,Math.round(height*scale));
-      canvas.width=width;canvas.height=height;canvas.getContext('2d',{alpha:false}).drawImage(image,0,0,width,height);
-      file=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.92));
-      if(!file)throw new Error('JPG로 변환하지 못했습니다.');
-    }
-    if(file.size>12*1024*1024)throw new Error('사진은 한 장당 12 MB까지 업로드할 수 있습니다.');
-    return {file,width,height};
-  } catch(error) {throw new Error(error.message||'사진을 읽지 못했습니다. JPG로 저장해 올려 주세요.');}
-  finally {URL.revokeObjectURL(url);}
-}
-
 async function uploadFiles(input){
   const path=input.dataset.upload;
   const items=rows(path);
@@ -267,9 +370,13 @@ async function uploadFiles(input){
     for(const [index,source] of files.entries()){
       note(`사진을 올리는 중입니다. ${index+1} / ${files.length}`);
       try{
-        const {file,width,height}=await photoFile(source);
-        const data=stagePhoto(file);
-        const photo={id:data.id,full:data.src,thumb:data.src,srcset:'',width,height,alt:'',caption:'',category:'',hidden:false};
+        const prepared=await preparePhoto(source,{...state.watermark,text:state.watermark.text.trim()||'© '+state.brand});
+        if(prepared.full.size>12*1024*1024)throw new Error('변환한 사진이 12 MB를 넘습니다.');
+        const data=stagePhoto(prepared.full);
+        const thumb=prepared.thumb?stagePhoto(prepared.thumb,data.id,'-thumb').src:data.src;
+        const srcset=prepared.thumb?`${thumb} ${prepared.thumbWidth}w, ${data.src} ${prepared.width}w`:'';
+        const {width,height}=prepared;
+        const photo={id:data.id,full:data.src,thumb,srcset,width,height,alt:'',caption:'',category:'',hidden:false};
         if(replace){
           const position=items.findIndex(item=>item.id===replace);
           const old=items[position];
@@ -282,7 +389,7 @@ async function uploadFiles(input){
     }
     if(successes){mark();render();}
     if(failures.length)note(failures.join(' / '),true);
-    else note('사진을 추가했습니다. 홈페이지에 반영하면 GitHub에 저장됩니다.');
+    else note(`사진 ${successes}장을 웹용으로 줄이고 위치정보를 지워 추가했습니다. 홈페이지에 반영하면 GitHub에 저장됩니다.`);
   }finally{
     input.value='';
     lock(false);
@@ -301,6 +408,18 @@ async function importSheet(read){
 }
 fields.addEventListener('change',event=>{
   const input=event.target;
+  if(busy)return;
+  if('select' in input.dataset){
+    const id=input.closest('[data-key]').dataset.key;
+    if(input.checked)picked.add(id);else picked.delete(id);
+    const bar=input.closest('[data-path]').dataset.path;
+    return rerenderBulk(bar);
+  }
+  if(input.dataset.bulk){
+    const value=input.value;
+    if(value)bulk(input.closest('[data-bulk-path]').dataset.bulkPath,input.dataset.bulk,value);
+    return;
+  }
   if(busy||!input.files?.length)return;
   if(input.dataset.upload)uploadFiles(input);
   if(input.id==='sheet-file')importSheet(()=>{
@@ -333,7 +452,8 @@ form.addEventListener('submit',async event=>{
   lock(true);
   note('GitHub에 저장하고 있습니다.');
   try {
-    const response=await publishArchive(state,version);
+    const response=await publishArchive(state,version,(done,total)=>note(`GitHub에 저장하고 있습니다. 파일 ${done+1} / ${total}`));
+    versions=undefined;
     version=response.version;
     dirty=false;
     note('GitHub에 저장했습니다. 배포가 끝나면 홈페이지에서 확인할 수 있습니다.' + (response.warning ? ' ' + response.warning : ''),Boolean(response.warning));
@@ -343,6 +463,7 @@ form.addEventListener('submit',async event=>{
 window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
 bindLogin(latest => {
   if (!dirty) ({state,version}=latest);
+  versions=undefined;
   workspace.hidden=false;
   note(dirty ? '저장하지 않은 변경이 있습니다.' : '홈페이지에 반영 버튼을 누르면 저장됩니다.');
   render();
