@@ -63,7 +63,8 @@ export function stateIssue(state) {
   if (!validList(state.packages,40,item=>filled(item.name,80) && text(item.price,60) && text(item.description,800)
     && typeof item.hidden === 'boolean')) return '촬영 상품의 이름과 가격을 확인해 주세요.';
   const s = state.seo;
-  if (!isRecord(s) || !text(s.description,200) || !text(s.image,64)) return '검색·공유 설정을 확인해 주세요.';
+  if (!isRecord(s) || !text(s.title,70) || !text(s.description,200) || !text(s.image,64)) return '검색·공유 설정을 확인해 주세요.';
+  if (!verificationValid(s.verification)) return 'Google Search Console 확인 코드는 content="…" 안의 값만 넣어 주세요.';
   if (!isRecord(state.inquiry) || typeof state.inquiry.enabled !== 'boolean' || !text(state.inquiry.note,400)) return '문의 양식 설정을 확인해 주세요.';
   if (!analyticsValid(state.analytics)) return 'GoatCounter 코드는 영문 소문자·숫자·하이픈만 쓸 수 있습니다.';
   const w = state.watermark;
@@ -73,6 +74,7 @@ export function stateIssue(state) {
 }
 
 export const watermarkPositions = {br:'오른쪽 아래',bl:'왼쪽 아래',center:'가운데'};
+export const verificationValid = value => value === '' || (typeof value === 'string' && /^[A-Za-z0-9_-]{20,100}$/.test(value));
 export const analyticsValid = value => value === '' || (typeof value === 'string' && /^[a-z0-9-]{1,50}$/.test(value));
 
 /* Fill settings added after the first archive snapshot so older files keep working. */
@@ -84,7 +86,7 @@ export function normalize(state) {
     projects:(state.projects ?? []).map(project => ({unlisted:false,guide:false,...project})),
     events:state.events ?? [],
     packages:Array.isArray(state.packages) ? state.packages : [],
-    seo:{description:'',image:'',...seo},
+    seo:{title:'',description:'',image:'',verification:'',...seo},
     inquiry:{enabled:true,note:'',...inquiry},
     analytics:typeof state.analytics === 'string' ? state.analytics : '',
     watermark:{enabled:false,text:'',position:'br',opacity:45,...watermark},

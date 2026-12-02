@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /client/
+Sitemap: https://yoogeeone.kr/sitemap.xml

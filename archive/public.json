@@ -719,5 +719,23 @@
     }
   ],
   "projects": [],
-  "events": []
+  "events": [],
+  "packages": [],
+  "seo": {
+    "title": "YOOGEEONE 유지원 | 서울 패션·커머셜 포토그래퍼",
+    "description": "서울 송파 패션·커머셜 포토그래퍼 유지원(YOOGEEONE)의 포트폴리오. 패션 룩북, 에디토리얼, 캠페인과 모델·배우·스포츠 프로필 촬영을 스튜디오 석양대로에서 진행합니다.",
+    "image": "original-9",
+    "verification": ""
+  },
+  "inquiry": {
+    "enabled": true,
+    "note": "촬영 목적, 희망 날짜, 인원과 참고 이미지를 적어 주시면 가능한 일정과 견적을 안내해 드립니다."
+  },
+  "analytics": "",
+  "watermark": {
+    "enabled": false,
+    "text": "",
+    "position": "br",
+    "opacity": 45
+  }
 }
