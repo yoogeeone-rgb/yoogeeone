@@ -6,10 +6,23 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, s => ({'&':'&amp;',
 const START = '<!--seo-->', END = '<!--/seo-->';
 const clip = (value, length) => value.length > length ? value.slice(0, length - 1).trimEnd() + '…' : value;
 
+/* Splits a Korean address such as "서울 송파구 중대로20길 12, B1" into schema.org parts. */
+const regions = {서울:'서울특별시',부산:'부산광역시',대구:'대구광역시',인천:'인천광역시',광주:'광주광역시',대전:'대전광역시',울산:'울산광역시',세종:'세종특별자치시',경기:'경기도'};
+export function postalAddress(address) {
+  const match = address.trim().match(/^(\S+?)(?:특별시|광역시|특별자치시|도)?\s+(\S+[시군구])\s+(.+)$/);
+  if (!match) return {'@type':'PostalAddress', streetAddress:address, addressCountry:'KR'};
+  const [, region, locality, street] = match;
+  return {'@type':'PostalAddress', streetAddress:street, addressLocality:locality, addressRegion:regions[region] ?? region, addressCountry:'KR'};
+}
+
+/* Other public pages, listed by their canonical address. */
+const otherPages = ['/profile', '/sports.html', '/pilates/'];
+
 export const seriesPath = id => '/series/' + encodeURIComponent(id) + '/';
 
-function head({title, description, url, image, noindex, schema}) {
+function head({title, description, url, image, noindex, schema, verification}) {
   const lines = [
+    verification ? `<meta name="google-site-verification" content="${esc(verification)}">` : '',
     `<meta name="description" content="${esc(description)}">`,
     `<title>${esc(title)}</title>`,
     `<link rel="canonical" href="${esc(url)}">`,
@@ -42,14 +55,17 @@ export function seoFiles(state, template, existing) {
   const chosen = allPhotos.find(photo => photo.id === state.seo.image) ?? state.photos[0];
   const description = state.seo.description.trim() || `${state.brand} — ${state.intro}`.trim();
   const c = state.contact;
+  const names = c.name.split('/').map(name => name.trim()).filter(name => name && name !== state.brand);
   const schema = {
-    '@context':'https://schema.org', '@type':'ProfessionalService', name:state.brand, url:live + '/',
+    '@context':'https://schema.org', '@type':'ProfessionalService', name:state.brand,
+    ...(names.length && {alternateName:names}), url:live + '/',
     description, ...(chosen && {image:live + chosen.full}), ...(c.phone && {telephone:c.phone}), email:c.email,
-    ...(c.address && {address:{'@type':'PostalAddress', streetAddress:c.address, addressCountry:'KR'}}),
+    ...(c.address && {address:postalAddress(c.address)}),
     sameAs:[c.instagram],
   };
   const files = [{path:'index.html', content:replaceHead(template, head({
-    title:`${state.brand} — ${state.title}`, description, url:live + '/', image:chosen, schema,
+    title:state.seo.title.trim() || `${state.brand} — ${state.title}`, description, url:live + '/', image:chosen, schema,
+    verification:state.seo.verification,
   }))}];
 
   const current = new Set();
@@ -68,7 +84,7 @@ export function seoFiles(state, template, existing) {
   }
 
   const today = new Date().toISOString().slice(0, 10);
-  const urls = [live + '/', ...state.projects.filter(project => !project.unlisted).map(project => live + seriesPath(project.id))];
+  const urls = [live + '/', ...otherPages.map(page => live + page), ...state.projects.filter(project => !project.unlisted).map(project => live + seriesPath(project.id))];
   files.push({path:'sitemap.xml', content:'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     + urls.map(url => `  <url><loc>${esc(url)}</loc><lastmod>${today}</lastmod></url>`).join('\n') + '\n</urlset>\n'});
   files.push({path:'robots.txt', content:`User-agent: *\nDisallow: /admin/\nDisallow: /client/\nSitemap: ${live}/sitemap.xml\n`});

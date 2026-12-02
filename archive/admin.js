@@ -155,8 +155,12 @@ function seo(){
   const chosen=state.photos.find(p=>p.id===state.seo.image)??state.photos.find(p=>!p.hidden);
   const code=state.analytics;
   return '<h3>검색·공유 미리보기</h3><p class="note">카카오톡·인스타그램 DM·검색 결과에 보이는 설명과 사진입니다. 프로젝트마다 공유 페이지와 sitemap.xml이 함께 만들어집니다.</p>'
-    +area('사이트 설명 (160자 안팎)','seo.description',state.seo.description,200)
+    +input('검색 결과 제목 (비우면 작가명 — 아카이브 제목)','seo.title',state.seo.title,'text','maxlength="70"')
+    +area('사이트 설명 (한글 80~110자 권장, 앞부분에 핵심 내용)','seo.description',state.seo.description,200)
     +`<div class="seo-pick">${select('대표 공유 사진','seo.image',state.seo.image,choices)}${chosen?`<img src="${esc(photoUrl(chosen.thumb))}" alt="">`:''}</div>`
+    +'<h3>Google Search Console</h3><p class="note">Search Console에서 URL 접두어 속성으로 <code>https://yoogeeone.kr/</code>을 추가하고, 확인 방법 중 \'HTML 태그\'의 content 값만 붙여 넣은 뒤 홈페이지에 반영하세요. 확인 후 sitemap.xml을 제출하면 됩니다.</p>'
+    +'<div class="field-grid">'+input('HTML 태그 확인 코드','seo.verification',state.seo.verification,'text','maxlength="100" autocapitalize="off" spellcheck="false"')
+    +'<p class="note"><a href="https://search.google.com/search-console" target="_blank" rel="noopener">Search Console 열기 ↗</a></p></div>'
     +'<h3>문의 양식</h3>'+check('Contact 창에 촬영 문의 양식 표시','inquiry.enabled',state.inquiry.enabled)
     +area('문의 양식 안내 문구','inquiry.note',state.inquiry.note,400)
     +'<p class="note">문의 내용은 방문자의 메일 앱으로 작성되어 '+esc(state.contact.email)+' 으로 보내집니다. 일정 탭에 등록한 날짜는 예약이 찬 날로 안내됩니다.</p>'
