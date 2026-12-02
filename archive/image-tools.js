@@ -93,3 +93,9 @@ export async function galleryImages(file) {
     thumb:await encode(thumb, 0.78),
   };
 }
+
+/* Wardrobe guide photo: longest edge 1200px, no watermark, metadata removed. */
+export async function prepareLook(file) {
+  const image = await decodeImage(file);
+  return encode(draw(image, 1200), 0.82);
+}

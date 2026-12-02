@@ -5,6 +5,7 @@ import {preparePhoto} from './image-tools.js';
 import {seriesPath} from './seo.js';
 import {live} from './config.js';
 import {mountGalleries} from './admin-galleries.js';
+import {mountWardrobe,wardrobePreviewMessage,wardrobeChanges,wardrobeSaved,wardrobeProblem} from './admin-wardrobe.js';
 
 const tabs=document.querySelector('#panel-tabs');
 const title=document.querySelector('#panel-title');
@@ -15,8 +16,8 @@ const status=document.querySelector('#status');
 const workspace=document.querySelector('#workspace');
 const frame=document.querySelector('#draft-frame');
 const preview=document.querySelector('#preview');
-const sections={photos:'사진',projects:'프로젝트·가이드',categories:'분류',packages:'촬영 상품',site:'메뉴·연락처',seo:'검색·공유·통계',design:'색상·글꼴',events:'일정',galleries:'고객 갤러리',history:'변경 기록'};
-const groups=[['홈페이지',['photos','projects','categories','packages','site','seo','design']],['운영',['events','galleries','history']]];
+const sections={photos:'사진',projects:'프로젝트·가이드',categories:'분류',packages:'촬영 상품',wardrobe:'의상 가이드',site:'메뉴·연락처',seo:'검색·공유·통계',design:'색상·글꼴',events:'일정',galleries:'고객 갤러리',history:'변경 기록'};
+const groups=[['홈페이지',['photos','projects','categories','packages','wardrobe','site','seo','design']],['운영',['events','galleries','history']]];
 const svg=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const icons={
   photos:svg('M4 5h16v14H4zM4 15l4.5-4.5 4 4 2.5-2.5L20 17M15.5 9.5h.01'),
@@ -24,6 +25,7 @@ const icons={
   categories:svg('M3 12V4h8l10 10-8 8zM7.5 8.5h.01'),
   packages:svg('M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9'),
   site:svg('M5 4h14v16H5zM8 9h8M8 13h8M8 17h5'),
+  wardrobe:svg('M12 6.5a2 2 0 1 1 2-2M12 6.5V8l-9 6.5a1 1 0 0 0 .6 1.8h16.8a1 1 0 0 0 .6-1.8L12 8'),
   seo:svg('M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM15.5 15.5 21 21'),
   design:svg('M12 3a9 9 0 1 0 0 18c1 0 1.6-.8 1.6-1.6 0-1.3-1-1.6-1-2.7 0-.9.7-1.5 1.6-1.5H17a4 4 0 0 0 4-4c0-4.5-4-8.2-9-8.2zM7.5 11h.01M10 7h.01M15 7.5h.01'),
   events:svg('M4 6h16v14H4zM4 10h16M8 3v5M16 3v5'),
@@ -50,6 +52,11 @@ const photoList=path=>path==='photos'||path==='projectPhotos';
 function note(text,error=false){status.textContent=text;status.dataset.error=String(error);}
 function updatePreview(){
   if (!frame.src || !state) return;
+  if (section === 'wardrobe') {
+    const message = wardrobePreviewMessage();
+    if (message) frame.contentWindow?.postMessage(message, location.origin);
+    return;
+  }
   const draft = publicState(state);
   const photos = [...draft.photos,...draft.projects.flatMap(project => project.photos)];
   for (const photo of photos) {
@@ -211,7 +218,8 @@ function history(){
 }
 
 function galleries(){return '<div id="gallery-root"></div>';}
-const renderers={photos,projects,categories,packages,site,seo,design,events,galleries,history};
+function wardrobe(){return '<div id="wardrobe-root"></div>';}
+const renderers={photos,projects,categories,packages,wardrobe,site,seo,design,events,galleries,history};
 
 function render(focus){
   tabs.innerHTML=groups.map(([group,ids])=>`<p class="nav-group">${group}</p>`+ids.map(id=>`<button type="button" data-panel="${id}" aria-pressed="${section===id}">${icons[id]}<span>${sections[id]}</span></button>`).join('')).join('');
@@ -222,6 +230,7 @@ function render(focus){
   syncPreview();
   fields.innerHTML=renderers[section]();
   form.dataset.standalone=String(standalone.has(section));
+  if(section==='wardrobe')mountWardrobe(fields.querySelector('#wardrobe-root'),{store,note,mark,preview:updatePreview});
   if(section==='galleries')mountGalleries(fields.querySelector('#gallery-root'),{store,note,contact:state.contact});
   if(focus) fields.querySelector(focus)?.focus();
 }
@@ -485,7 +494,7 @@ fields.addEventListener('change',event=>{
 });
 function syncPreview(){
   if(!state)return;
-  const target=section==='projects'&&projectId?'/?preview=1&series='+encodeURIComponent(projectId):'/?preview=1';
+  const target=section==='wardrobe'?'/costume/?preview=1':section==='projects'&&projectId?'/?preview=1&series='+encodeURIComponent(projectId):'/?preview=1';
   if(target!==previewPath){frame.src=target;previewPath=target;}
 }
 /* The preview renders the real site at phone or desktop width and scales it to fit the panel. */
@@ -509,12 +518,14 @@ preview.addEventListener('click',event=>{
 form.addEventListener('submit',async event=>{
   event.preventDefault();
   if(busy||!dirty)return;
-  const issue=stateIssue(state);
+  const issue=stateIssue(state)||wardrobeProblem();
   if(issue)return note(issue,true);
   lock(true);
   note('GitHub에 저장하고 있습니다.');
   try {
-    const response=await publishArchive(state,version,(done,total)=>note(`GitHub에 저장하고 있습니다. 파일 ${done+1} / ${total}`));
+    const more=await wardrobeChanges();
+    const response=await publishArchive(state,version,(done,total)=>note(`GitHub에 저장하고 있습니다. 파일 ${done+1} / ${total}`),more);
+    wardrobeSaved();
     versions=undefined;
     version=response.version;
     dirty=false;
