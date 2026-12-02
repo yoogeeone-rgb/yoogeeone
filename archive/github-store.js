@@ -23,6 +23,9 @@ export function githubStore(token) {
     });
     if (response.ok) return response.json();
     if (response.status === 401) throw Error('GitHub 토큰이 만료됐거나 올바르지 않습니다.');
+    if (response.status === 404 && method === 'GET' && path.startsWith('/contents/')) {
+      throw Object.assign(Error('파일을 찾지 못했습니다.'),{status:404});
+    }
     if (response.status === 403 || response.status === 404) {
       throw Error('GitHub 토큰에 yoogeeone 저장소의 Contents 읽기 및 쓰기 권한이 있는지 확인해 주세요.');
     }
@@ -32,34 +35,82 @@ export function githubStore(token) {
     throw Error('GitHub에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.');
   }
 
+  async function readJson(path, ref) {
+    const file = await request('/contents/' + path + '?ref=' + encodeURIComponent(ref));
+    const blob = file.encoding === 'base64' ? file : await request('/git/blobs/' + file.sha);
+    return {data:JSON.parse(new TextDecoder().decode(decodeBytes(blob.content.replace(/\s/g,'')))), sha:file.sha};
+  }
+
+  async function readText(path, ref = branch) {
+    const file = await request('/contents/' + path + '?ref=' + encodeURIComponent(ref));
+    const blob = file.encoding === 'base64' ? file : await request('/git/blobs/' + file.sha);
+    return new TextDecoder().decode(decodeBytes(blob.content.replace(/\s/g,'')));
+  }
+
+  async function readBytes(path, ref = branch) {
+    const file = await request('/contents/' + path + '?ref=' + encodeURIComponent(ref));
+    const blob = file.encoding === 'base64' && file.content ? file : await request('/git/blobs/' + file.sha);
+    return decodeBytes(blob.content.replace(/\s/g,''));
+  }
+
   async function read() {
     const ref = await request('/git/ref/heads/' + branch);
     const head = ref.object.sha;
-    const file = await request('/contents/' + snapshotPath + '?ref=' + head);
-    const blob = file.encoding === 'base64' ? file : await request('/git/blobs/' + file.sha);
-    const state = JSON.parse(new TextDecoder().decode(decodeBytes(blob.content)));
-    return {state, head, version:file.sha};
+    const {data:state, sha} = await readJson(snapshotPath, head);
+    return {state, head, version:sha};
   }
 
-  async function publish(state, version, files) {
-    const latest = await read();
-    if (latest.version !== version) throw Error('GitHub에서 사진 목록이 먼저 바뀌었습니다. 최신 목록을 다시 불러와 주세요.');
-    const base = await request('/git/commits/' + latest.head);
-    const contents = JSON.stringify(state, null, 2) + '\n';
-    const snapshot = await request('/git/blobs','POST',{content:contents,encoding:'utf-8'});
-    const tree = [{path:snapshotPath, mode:'100644', type:'blob', sha:snapshot.sha}];
-    for (const [path,file] of files) {
-      const content = encodeBytes(new Uint8Array(await file.arrayBuffer()));
-      const blob = await request('/git/blobs','POST',{content,encoding:'base64'});
-      tree.push({path:path.slice(1), mode:'100644', type:'blob', sha:blob.sha});
+  /* Lists a folder; a folder that does not exist yet is empty. */
+  async function list(path) {
+    try {
+      const entries = await request('/contents/' + path + '?ref=' + branch);
+      return Array.isArray(entries) ? entries.map(({name,path,type,sha,size}) => ({name,path,type,sha,size})) : [];
+    } catch (error) {
+      if (error.status === 404) return [];
+      throw error;
+    }
+  }
+
+  async function blobFor(content) {
+    if (typeof content === 'string') return request('/git/blobs','POST',{content,encoding:'utf-8'});
+    const bytes = content instanceof Uint8Array ? content : new Uint8Array(await content.arrayBuffer());
+    return request('/git/blobs','POST',{content:encodeBytes(bytes),encoding:'base64'});
+  }
+
+  /* changes: [{path, content}] to write or [{path, remove:true}] to delete, in one commit. */
+  async function commit(changes, message, head, progress = () => {}) {
+    const parent = head ?? (await request('/git/ref/heads/' + branch)).object.sha;
+    const base = await request('/git/commits/' + parent);
+    const tree = [];
+    for (const [index,change] of changes.entries()) {
+      progress(index, changes.length);
+      const path = change.path.replace(/^\//,'');
+      if (change.remove) tree.push({path, mode:'100644', type:'blob', sha:null});
+      else tree.push({path, mode:'100644', type:'blob', sha:(await blobFor(change.content)).sha});
     }
     const next = await request('/git/trees','POST',{base_tree:base.tree.sha,tree});
-    const commit = await request('/git/commits','POST',{
-      message:'Update YOOGEEONE Archive',tree:next.sha,parents:[latest.head],
-    });
-    await request('/git/refs/heads/' + branch,'PATCH',{sha:commit.sha,force:false});
-    return {version:snapshot.sha,commit:commit.sha};
+    const created = await request('/git/commits','POST',{message,tree:next.sha,parents:[parent]});
+    await request('/git/refs/heads/' + branch,'PATCH',{sha:created.sha,force:false});
+    return created.sha;
   }
 
-  return {read,publish};
+  async function publish(state, version, files, extra = [], progress) {
+    const latest = await read();
+    if (latest.version !== version) throw Error('GitHub에서 사진 목록이 먼저 바뀌었습니다. 최신 목록을 다시 불러와 주세요.');
+    const contents = JSON.stringify(state, null, 2) + '\n';
+    const changes = [{path:snapshotPath, content:contents}, ...files.map(([path,file]) => ({path, content:file})), ...extra];
+    const sha = await commit(changes, 'Update YOOGEEONE Archive', latest.head, progress);
+    const {sha:snapshot} = await readJson(snapshotPath, sha);
+    return {version:snapshot, commit:sha};
+  }
+
+  /* Earlier saved versions of the archive snapshot, newest first. */
+  async function history() {
+    const commits = await request('/commits?path=' + snapshotPath + '&sha=' + branch + '&per_page=40');
+    return commits.map(item => ({sha:item.sha, date:item.commit.committer?.date ?? item.commit.author?.date ?? '', message:item.commit.message.split('\n')[0]}));
+  }
+
+  const readVersion = async sha => (await readJson(snapshotPath, sha)).data;
+
+  return {read,publish,commit,list,readText,readBytes,history,readVersion};
 }

@@ -1,7 +1,8 @@
 import {githubStore} from './github-store.js';
 import {hasCredentials,rememberCredentials,unlockCredentials,resetCredentials} from './admin-vault.js';
 import {readDraft,writeDraft} from './admin-drafts.js';
-import {publicState,stateIssue} from './model.js';
+import {publicState,stateIssue,normalize} from './model.js';
+import {seoFiles} from './seo.js';
 
 const signIn = document.querySelector('#sign-in');
 const password = document.querySelector('#archive-password');
@@ -22,15 +23,20 @@ function addPendingFile(path,file) {
 
 const withFlags = items => items.map(item => ({...item,hidden:false}));
 const photosOf = state => [...state.photos,...state.projects.flatMap(project => project.photos)];
+const pathsOf = state => new Set(photosOf(state).flatMap(photo => [photo.full,photo.thumb]));
 
-function restoreDraft(current, currentVersion, saved) {
-  const state = {...current,photos:withFlags(current.photos),projects:current.projects.map(project => ({
+function restoreDraft(original, currentVersion, saved) {
+  const current = normalize(original);
+  const state = {...current,packages:withFlags(current.packages),photos:withFlags(current.photos),projects:current.projects.map(project => ({
     ...project,hidden:false,photos:withFlags(project.photos),
     cover:project.photos.some(photo => photo.id === project.cover) ? project.cover : '',
   }))};
   if (!saved) return state;
+  saved = {...saved,state:normalize(saved.state)};
   if (stateIssue(saved.state)) return state;
   if (saved.version === currentVersion) return saved.state;
+  const packages = new Set(state.packages.map(item => item.id));
+  state.packages.push(...saved.state.packages.filter(item => item.hidden && !packages.has(item.id)));
 
   const categories = new Set(state.categories.map(item => item.id));
   const restorePhoto = photo => ({...photo,category:categories.has(photo.category) ? photo.category : ''});
@@ -54,33 +60,40 @@ export async function loadArchive() {
   const latest = await client.read();
   const saved = await readDraft().catch(() => undefined);
   const state = restoreDraft(latest.state,latest.version,saved);
-  const paths = new Set(photosOf(state).map(photo => photo.full));
+  const paths = pathsOf(state);
   for (const [path,file] of saved?.files ?? []) if (paths.has(path)) addPendingFile(path,file);
   return {state,version:latest.version};
 }
 
-export function stagePhoto(file) {
+export function stagePhoto(file, id = crypto.randomUUID(), suffix = '') {
   const extension = mime[file.type];
   if (!extension) throw Error('지원하지 않는 사진 형식입니다.');
-  const id = crypto.randomUUID();
-  const path = '/assets/photos/uploads/' + id + '.' + extension;
+  const path = '/assets/photos/uploads/' + id + suffix + '.' + extension;
   addPendingFile(path,file);
   return {id,src:path};
 }
 
-export async function publishArchive(state, version) {
+export const store = () => client;
+
+export async function publishArchive(state, version, progress) {
   const visible = publicState(state);
-  const publishedPaths = new Set(photosOf(visible).map(photo => photo.full));
-  const usedPaths = new Set(photosOf(state).map(photo => photo.full));
+  const publishedPaths = pathsOf(visible);
+  const usedPaths = pathsOf(state);
   const publishedFiles = [...files].filter(([path]) => publishedPaths.has(path));
   const privateFiles = [...files].filter(([path]) => usedPaths.has(path) && !publishedPaths.has(path));
-  const result = await client.publish(visible,version,publishedFiles);
+  let extra = [], seoWarning = '';
+  try {
+    const [template,existing] = await Promise.all([client.readText('index.html'),client.list('series')]);
+    extra = seoFiles(visible,template,existing);
+    if (!extra.length) seoWarning = 'index.html에 검색 설정 표시가 없어 공유 미리보기는 바꾸지 않았습니다.';
+  } catch { seoWarning = '검색·공유 파일을 만들지 못해 사진 목록만 저장했습니다.'; }
+  const result = await client.publish(visible,version,publishedFiles,extra,progress);
   const warning = await writeDraft({version:result.version,state,files:privateFiles}).then(
     () => '',
     () => '숨긴 항목을 이 브라우저에 저장하지 못했습니다.',
   );
   for (const [path] of files) if (publishedPaths.has(path) || !usedPaths.has(path)) files.delete(path);
-  return {...result,warning};
+  return {...result,warning:[seoWarning,warning].filter(Boolean).join(' ')};
 }
 
 function showLogin() {

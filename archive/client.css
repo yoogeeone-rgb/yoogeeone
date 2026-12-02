@@ -1,0 +1,51 @@
+:root{--bg:#f2f1ee;--ink:#151514;--muted:#62605a;--line:#d8d5ce;font:16px/1.5 "Hanken Grotesk",system-ui,SUIT,sans-serif;color:var(--ink);background:var(--bg)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid #955a30;outline-offset:2px}
+[hidden]{display:none!important}
+.client-top{display:flex;justify-content:space-between;align-items:baseline;padding:22px clamp(14px,4vw,40px);border-bottom:1px solid var(--line)}
+.client-brand{font-weight:700;letter-spacing:.16em;text-decoration:none;color:inherit}
+.client-label{font:12px "Space Mono",monospace;text-transform:uppercase;color:var(--muted)}
+main{padding:0 clamp(14px,4vw,40px) 120px}
+.unlock{display:grid;gap:10px;max-width:24rem;margin:clamp(40px,12vh,120px) auto}
+.unlock h1,.intro h1{font-size:clamp(30px,6vw,56px);line-height:1.05;letter-spacing:-.05em;margin:0}
+.unlock input{padding:11px;border:1px solid #bdb8ad;border-radius:4px;background:#fff;font-size:16px}
+.unlock button,.select-bar button,.tools button,.lightbox-actions>*{padding:9px 16px;border:1px solid var(--ink);border-radius:999px;background:transparent;min-height:42px;text-decoration:none;color:inherit;display:inline-flex;align-items:center}
+.unlock button,.select-bar [data-send]{background:var(--ink);color:#fff;justify-self:start}
+.message,.status{color:#8a2a17;min-height:1.5em}
+.status{text-align:center;margin:30px 0}
+.intro{padding:34px 0 10px;display:grid;gap:4px}
+.count{font:13px "Space Mono",monospace;color:var(--muted);margin:0}
+.welcome{white-space:pre-line;max-width:44rem;margin:8px 0 0}
+.tools{display:flex;gap:8px;margin:18px 0 6px}
+.tools [aria-pressed=true]{background:var(--ink);color:#fff}
+.guide{color:var(--muted);font-size:.88rem;margin:6px 0 18px}
+.grid{list-style:none;padding:0;margin:0;columns:4 240px;column-gap:10px}
+.grid li{break-inside:avoid;margin:0 0 14px;position:relative}
+.grid .open{display:block;width:100%;padding:0;border:0;background:#e6e3dc}
+.grid img{display:block;width:100%;height:auto;min-height:60px}
+.grid .pick{position:absolute;top:8px;right:8px;width:42px;height:42px;border-radius:50%;border:0;background:#fffffff0;font-size:20px;line-height:1;box-shadow:0 1px 4px #0002}
+.grid .pick[aria-pressed=true]{color:#c0392b}
+.grid .name{display:block;font:11px "Space Mono",monospace;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+.empty{color:var(--muted)}
+.select-bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:#fffffff2;border-top:1px solid var(--line);backdrop-filter:blur(6px)}
+.select-bar span{font-weight:600;margin-right:6px}
+.select-bar[data-over=true] span{color:#c0392b}
+.lightbox{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;padding:0;background:#111;color:#eee;display:none;grid-template:1fr auto/56px 1fr 56px;align-items:center}
+.lightbox[open]{display:grid}
+.lightbox::backdrop{background:#111}
+.lightbox figure{grid-column:2;grid-row:1;margin:0;height:100%;display:grid;grid-template-rows:1fr auto;min-height:0;padding:56px 0 8px}
+.lightbox img{max-width:100%;max-height:100%;object-fit:contain;margin:auto;min-height:0}
+.lightbox figcaption{display:flex;justify-content:space-between;font:12px "Space Mono",monospace;color:#aaa;padding-top:8px}
+.lightbox .prev,.lightbox .next{background:none;border:0;color:#eee;font-size:28px;height:100%}
+.lightbox .prev{grid-column:1;grid-row:1}.lightbox .next{grid-column:3;grid-row:1}
+.lightbox .close{position:absolute;top:12px;right:14px;background:none;border:0;color:#eee;padding:10px}
+.lightbox-actions{grid-column:1/-1;grid-row:2;display:flex;justify-content:center;gap:10px;padding:10px 0 calc(16px + env(safe-area-inset-bottom))}
+.lightbox-actions>*{border-color:#eee}
+.lightbox [data-heart][aria-pressed=true]{background:#eee;color:#111}
+body[data-protected=true] img{-webkit-user-drag:none;user-select:none;-webkit-touch-callout:none}
+@media(max-width:600px){.grid{columns:2;column-gap:6px}.lightbox{grid-template-columns:0 1fr 0}.lightbox .prev,.lightbox .next{display:none}}
+.status:empty{display:none}
+.gallery:not([hidden]) ~ .status{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;margin:0;padding:9px 16px;background:var(--ink);color:#fff;border-radius:6px;max-width:calc(100% - 28px);font-size:.9rem;z-index:3}

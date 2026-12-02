@@ -1,4 +1,5 @@
-import {applyTheme} from './model.js';
+import {applyTheme,normalize} from './model.js';
+import {seriesPath} from './seo.js';
 
 const archive = document.querySelector('#portfolio');
 const grid = document.querySelector('.photo-grid');
@@ -9,7 +10,9 @@ const modal = document.querySelector('.contact-content');
 const large = document.querySelector('[data-large]');
 let state, shown = [], series, group = '', selected = 0, trigger, dragFrom, month = new Date();
 const parameters = new URLSearchParams(location.search);
-let seriesId = parameters.get('series') || '';
+let seriesId = parameters.get('series') || document.documentElement.dataset.series || '';
+const previewMode = parameters.has('preview') && window.parent !== window;
+const projectHref = id => previewMode ? '/?preview=1&series=' + encodeURIComponent(id) : seriesPath(id);
 group = parameters.get('category') || '';
 const number = i => String(i).padStart(2,'0');
 const create = (tag,text,classes) => {
@@ -63,19 +66,20 @@ function showArchive() {
   document.querySelector('[data-count]').textContent = photos.length + (photos.length === 1 ? ' frame' : ' frames');
   document.querySelector('[data-location]').textContent = state.location;
   document.querySelector('[data-intro]').textContent = series?.description || state.intro;
-  const collection = series ? [] : state.projects.map(project => {
+  const collection = series ? [] : state.projects.filter(project => !project.unlisted).map(project => {
     const link = create('a',project.title);
-    link.href = '/?series=' + encodeURIComponent(project.id);
+    link.href = projectHref(project.id);
     return link;
   });
-  const groups = state.categories.map(category=>filteringButton(category.id,category.name,photos.filter(photo=>photo.category === category.id).length));
-  filters.replaceChildren(filteringButton('','All',photos.length),...groups,...collection);
-  if (series) {
+  const guide = Boolean(series?.guide);
+  const groups = guide ? [] : state.categories.map(category=>filteringButton(category.id,category.name,photos.filter(photo=>photo.category === category.id).length));
+  filters.replaceChildren(...(guide ? [] : [filteringButton('','All',photos.length)]),...groups,...collection);
+  if (series && !series.unlisted) {
     const all = create('a','← Archive','series-reset');
     all.href = '/';
     filters.prepend(all);
   }
-  grid.dataset.layout = state.theme.layout;
+  grid.dataset.layout = guide ? 'guide' : state.theme.layout;
   grid.replaceChildren(...shown.map((photo,index)=>{
     const figure = create('figure','', 'photo-card');
     figure.setAttribute('role','listitem');
@@ -99,7 +103,8 @@ function showArchive() {
     }
     button.append(image);
     figure.append(button);
-    if (state.theme.captions && photo.caption) figure.append(create('figcaption',photo.caption));
+    if (guide) figure.prepend(create('span',number(index+1),'guide-number'));
+    if ((guide || state.theme.captions) && photo.caption) figure.append(create('figcaption',photo.caption));
     return figure;
   }));
   const empty = document.querySelector('.empty');
@@ -118,10 +123,95 @@ function showPhoto(index) {
   caption.hidden = !photo.caption;
   viewer.querySelector('.viewer-counter').textContent = number(selected+1) + ' / ' + number(shown.length);
   viewer.querySelectorAll('.prev,.next').forEach(button=>button.disabled = shown.length < 2);
-  const match = !series && state.projects.find(item=>item.photos.some(candidate=>candidate.full === photo.full));
+  const match = !series && state.projects.find(item=>!item.unlisted && item.photos.some(candidate=>candidate.full === photo.full));
   const link = viewer.querySelector('[data-series]');
   link.hidden = !match;
-  if (match) link.href = '/?series=' + encodeURIComponent(match.id);
+  if (match) link.href = projectHref(match.id);
+  track('photo/' + photo.id, photo.alt || photo.caption.slice(0,60) || 'photo');
+}
+
+/* GoatCounter: counts page views and which photographs are opened. */
+function track(path, title) {
+  if (!previewMode && state.analytics) window.goatcounter?.count?.({path, title, event:true});
+}
+function startAnalytics() {
+  if (previewMode || !state.analytics || document.querySelector('script[data-goatcounter]')) return;
+  const script = document.createElement('script');
+  script.async = true;
+  script.src = 'https://gc.zgo.at/count.js';
+  script.dataset.goatcounter = 'https://' + state.analytics + '.goatcounter.com/count';
+  document.head.append(script);
+}
+
+function renderPackages() {
+  if (!state.packages.length) return [];
+  const section = create('section','','packages');
+  section.append(create('h3','Service'));
+  for (const item of state.packages) {
+    const row = create('div','','package');
+    const head = create('p','','package-head');
+    head.append(create('strong',item.name),create('span',item.price));
+    row.append(head);
+    if (item.description) row.append(create('p',item.description,'package-description'));
+    section.append(row);
+  }
+  return [section];
+}
+
+function field(label, control) {
+  const wrapper = create('label','','inquiry-field');
+  wrapper.append(create('span',label),control);
+  return wrapper;
+}
+
+function renderInquiry() {
+  if (!state.inquiry.enabled || !state.contact.email) return [];
+  const form = create('form','','inquiry');
+  form.noValidate = true;
+  const input = (name,type='text',attrs={}) => Object.assign(create(type === 'textarea' ? 'textarea' : 'input'),{name,...(type !== 'textarea' && {type}),...attrs});
+  const name = input('name','text',{required:true,maxLength:60,autocomplete:'name'});
+  const reach = input('reach','text',{required:true,maxLength:120,autocomplete:'tel',placeholder:'전화번호 또는 이메일'});
+  const date = input('date','date',{min:new Date().toISOString().slice(0,10)});
+  const kind = create('select');
+  kind.name = 'kind';
+  for (const label of ['선택해 주세요',...state.packages.map(item=>item.name),'기타 / 상담']) kind.append(new Option(label,label));
+  const body = input('body','textarea',{maxLength:1500,rows:4,placeholder:'촬영 목적, 인원, 장소, 참고 이미지 링크 등을 적어 주세요.'});
+  const hint = create('p','','inquiry-hint');
+  hint.setAttribute('aria-live','polite');
+  date.addEventListener('change',()=>{
+    const booked = state.events.some(event=>event.date === date.value);
+    hint.textContent = booked ? '이 날은 이미 일정이 있습니다. 가능한 다른 날짜도 함께 적어 주세요.' : '';
+  });
+  const send = create('button','메일로 문의 보내기');
+  send.type = 'submit';
+  const copy = create('button','내용 복사 (카카오톡·DM용)','secondary');
+  copy.type = 'button';
+  const text = () => [`이름: ${name.value.trim()}`,`연락처: ${reach.value.trim()}`,`희망 날짜: ${date.value || '미정'}`,
+    `촬영 종류: ${kind.selectedIndex ? kind.value : '미정'}`,'',body.value.trim()].join('\n');
+  const valid = () => {
+    if (name.value.trim() && reach.value.trim()) return true;
+    hint.textContent = '이름과 연락처를 적어 주세요.';
+    (name.value.trim() ? reach : name).focus();
+    return false;
+  };
+  form.addEventListener('submit',event=>{
+    event.preventDefault();
+    if (!valid()) return;
+    track('inquiry/mail','Inquiry by mail');
+    location.href = 'mailto:' + state.contact.email + '?subject=' + encodeURIComponent('[촬영 문의] ' + name.value.trim()) + '&body=' + encodeURIComponent(text());
+    hint.textContent = '메일 앱이 열리지 않으면 내용 복사를 눌러 ' + state.contact.email + ' 또는 인스타그램 DM으로 보내 주세요.';
+  });
+  copy.addEventListener('click',()=>{
+    if (!valid()) return;
+    navigator.clipboard?.writeText(text()).then(()=>{hint.textContent = '복사했습니다. 카카오톡이나 인스타그램 DM에 붙여 넣어 보내 주세요.';},()=>{hint.textContent = text();});
+    track('inquiry/copy','Inquiry copied');
+  });
+  form.append(create('h3','촬영 문의'));
+  if (state.inquiry.note) form.append(create('p',state.inquiry.note,'inquiry-note'));
+  const actions = create('div','','inquiry-actions');
+  actions.append(send,copy);
+  form.append(field('이름',name),field('연락처',reach),field('희망 날짜',date),field('촬영 종류',kind),field('내용',body),hint,actions);
+  return [form];
 }
 
 const calendar = create('section','','calendar');
@@ -170,11 +260,13 @@ function renderContact() {
   image.src = '/assets/contact-studio.jpeg';
   image.alt = '석양대로 스튜디오 내부';
   image.loading = 'lazy';
-  modal.replaceChildren(create('h2',c.name),email,...(c.phone ? [create('br'),phone] : []),create('address',c.address),image);
+  modal.replaceChildren(create('h2',c.name),email,...(c.phone ? [create('br'),phone] : []),create('address',c.address),image,...renderPackages());
   if (state.events.length) {
     renderCalendar();
     modal.append(calendar);
   }
+  modal.append(...renderInquiry());
+  track('contact','Contact opened');
 }
 
 document.addEventListener('click',event=>{
@@ -212,12 +304,12 @@ viewer.addEventListener('touchend',event=>{
 },{passive:true});
 
 function paint(data) {
-  state=data;
+  state=normalize(data);
   applyTheme(document.documentElement,state.theme);
   renderNavigation();
   showArchive();
+  startAnalytics();
 }
-const previewMode=parameters.has('preview')&&window.parent!==window;
 if(previewMode)window.addEventListener('message',event=>{
   if(event.origin===location.origin&&event.source===window.parent&&event.data?.kind==='yoogeeone-archive-preview')paint(event.data.state);
 });
