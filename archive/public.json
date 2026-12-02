@@ -97,7 +97,7 @@
       "srcset": "/assets/photos/thumb/lookbook_4.webp 600w, /assets/photos/full/lookbook_4.webp 1500w",
       "width": 1500,
       "height": 2000,
-      "category": "lookbook",
+      "category": "campaign",
       "caption": "",
       "alt": ""
     },
@@ -350,7 +350,7 @@
       "srcset": "/assets/photos/thumb/lookbook_studio_27_resize.webp 600w, /assets/photos/full/lookbook_studio_27_resize.webp 1500w",
       "width": 1500,
       "height": 2000,
-      "category": "lookbook",
+      "category": "campaign",
       "caption": "",
       "alt": ""
     },
@@ -394,7 +394,7 @@
       "srcset": "/assets/photos/thumb/lookbook_studio_30_resize.webp 565w, /assets/photos/full/lookbook_studio_30_resize.webp 1413w",
       "width": 1413,
       "height": 2000,
-      "category": "lookbook",
+      "category": "campaign",
       "caption": "",
       "alt": ""
     },
@@ -405,7 +405,7 @@
       "srcset": "/assets/photos/thumb/lookbook_studio_31_resize.webp 533w, /assets/photos/full/lookbook_studio_31_resize.webp 1334w",
       "width": 1334,
       "height": 2000,
-      "category": "lookbook",
+      "category": "campaign",
       "caption": "",
       "alt": ""
     },
@@ -537,7 +537,7 @@
       "srcset": "/assets/photos/thumb/lookbook_studio_44_resize.webp 600w, /assets/photos/full/lookbook_studio_44_resize.webp 1600w",
       "width": 1600,
       "height": 1600,
-      "category": "lookbook",
+      "category": "campaign",
       "caption": "",
       "alt": ""
     },
@@ -719,5 +719,28 @@
     }
   ],
   "projects": [],
-  "events": []
+  "events": [],
+  "packages": [
+    {
+      "id": "83c0d29c-e618-4c34-91f7-63711f2077d4",
+      "name": "새 촬영 상품",
+      "price": "",
+      "description": ""
+    }
+  ],
+  "seo": {
+    "description": "",
+    "image": ""
+  },
+  "inquiry": {
+    "enabled": true,
+    "note": ""
+  },
+  "analytics": "",
+  "watermark": {
+    "enabled": false,
+    "text": "",
+    "position": "br",
+    "opacity": 45
+  }
 }
