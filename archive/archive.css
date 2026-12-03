@@ -120,3 +120,14 @@ dialog::backdrop{background:var(--background)}
 .contact .inquiry-actions{display:flex;flex-wrap:wrap;gap:8px}
 .contact .inquiry button{font:600 14px var(--font);padding:11px 18px;border-radius:999px;border:1px solid var(--menu);background:var(--menu);color:var(--background);cursor:pointer}
 .contact .inquiry button.secondary{background:transparent;color:var(--menu)}
+
+/* Contact on phones: scroll vertically only. iOS draws date inputs wider than their box,
+   which made the dialog scroll sideways and drift diagonally. */
+.contact{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;-webkit-overflow-scrolling:touch}
+.contact-content,.contact .inquiry,.contact .inquiry-field{min-width:0;max-width:100%}
+.contact .inquiry :is(input,select,textarea){min-width:0;max-width:100%;display:block}
+.contact .inquiry input[type=date]{-webkit-appearance:none;appearance:none;min-height:44px;text-align:left}
+.contact .inquiry input[type=date]::-webkit-date-and-time-value{text-align:left}
+.contact .package-head{flex-wrap:wrap}
+.contact .package-head span{white-space:normal}
+html:has(dialog[open]){overflow:hidden}
