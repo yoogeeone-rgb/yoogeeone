@@ -1,4 +1,4 @@
-import {fonts,colors,layouts,stateIssue,publicState,normalize,watermarkPositions,arrange} from './model.js?v=8';
+import {fonts,colors,layouts,stateIssue,publicState,normalize,watermarkPositions,arrange,textSizes} from './model.js?v=11';
 import {bindLogin,photoUrl,stagePhoto,publishArchive,readCalendar,store} from './admin-session.js';
 import {parseSchedule} from './schedule.js';
 import {preparePhoto} from './image-tools.js';
@@ -163,9 +163,11 @@ function design(){
   const opts=Object.entries(fonts).map(([id,[name]])=>[id,name]);
   return '<div class="field-grid">'+Object.entries(colors).map(([key,name])=>`<div class="color-row">${input(name+' HEX','theme.'+key,t[key],'text','maxlength="7"')}${input('색상 선택','theme.'+key,t[key],'color')}</div>`).join('')+'</div>'
     + '<div class="field-grid">'+select('제목·본문 글꼴','theme.font',t.font,opts)+select('메타데이터·캡션 글꼴','theme.metaFont',t.metaFont,opts)
-    +input('글자 크기 (%)','theme.size',t.size,'number','min="80" max="125"')+select('배치 방식','theme.layout',t.layout,Object.entries(layouts))
+    +input('전체 글자 크기 (%)','theme.size',t.size,'number','min="80" max="125"')+select('배치 방식','theme.layout',t.layout,Object.entries(layouts))
     +input('PC 열 수','theme.columns',t.columns,'number','min="2" max="5"')+input('모바일 열 수','theme.mobileColumns',t.mobileColumns,'number','min="1" max="2"')
     +input('사진 간격 (px)','theme.gap',t.gap,'number','min="6" max="40"')+'</div>'
+    +'<h3>글자 크기 따로 정하기</h3><p class="note">전체 글자 크기 위에 곱해집니다. 100%가 기본이고, 50~200% 사이로 정할 수 있어요. 바꾸면 미리보기에 바로 보입니다.</p>'
+    +'<div class="size-grid">'+textSizes.map(([key,label])=>`<label class="field size-field">${esc(label)}<span class="size-pair"><input type="range" min="50" max="200" step="5" data-field="theme.${key}" value="${t[key]}" aria-label="${esc(label)} 슬라이더"><input type="number" min="50" max="200" data-field="theme.${key}" value="${t[key]}"></span></label>`).join('')+'</div>'
     +check('작성한 설명을 사진 아래에도 표시','theme.captions',t.captions)
     +'<p class="note">설명은 사진 확대 화면에도 나타납니다.</p>'
     +'<h3>업로드 워터마크</h3><p class="note">켜 두면 이후 올리는 사진에 글자가 새겨집니다. 이미 올린 사진은 바뀌지 않습니다.</p>'
@@ -276,9 +278,9 @@ fields.addEventListener('input',event=>{
   if(parts[0]==='project'){parts.shift();object=activeProject();}
   if(parts[0]==='projectPhotos'){parts.shift();object=activeProject().photos;}
   while(parts.length>1)object=object[parts.shift()];
-  const value=el.type==='checkbox'?el.checked:el.type==='number'?el.valueAsNumber:el.value;
+  const value=el.type==='checkbox'?el.checked:el.type==='number'||el.type==='range'?el.valueAsNumber:el.value;
   object[parts[0]]=value;
-  if(el.type==='color'||/^#[a-f\d]{6}$/i.test(el.value)) {
+  if(el.type==='color'||el.type==='range'||el.type==='number'||/^#[a-f\d]{6}$/i.test(el.value)) {
     fields.querySelectorAll(`[data-field="${path}"]`).forEach(peer=>{if(peer!==el)peer.value=value;});
   }
   mark();

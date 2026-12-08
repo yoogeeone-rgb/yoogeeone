@@ -1,4 +1,4 @@
-import {applyTheme,normalize,arrange} from './model.js?v=5';
+import {applyTheme,normalize,arrange} from './model.js?v=11';
 import {seriesPath} from './seo.js';
 
 const archive = document.querySelector('#portfolio');

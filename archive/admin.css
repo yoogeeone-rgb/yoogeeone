@@ -236,3 +236,9 @@ html:has(body.manager),body.manager{overflow-x:clip;overscroll-behavior-x:none}
 .drag-ghost .card-actions,.drag-ghost .card-pick{display:none}
 .drag-hidden{display:none!important}
 body.is-sorting,body.is-sorting *{cursor:grabbing!important;user-select:none!important}
+
+/* Separate text sizes */
+.size-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 20px;margin:10px 0 16px}
+.size-pair{display:grid;grid-template-columns:1fr 76px;gap:10px;align-items:center}
+.size-pair input[type=range]{width:100%;accent-color:var(--accent);padding:0;border:0;background:none}
+@media(max-width:820px){.size-grid{grid-template-columns:1fr}}
