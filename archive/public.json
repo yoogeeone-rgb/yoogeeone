@@ -26,6 +26,10 @@
     "instagram": "https://www.instagram.com/yoogeeone/"
   },
   "theme": {
+    "titleSize": 100,
+    "menuSize": 100,
+    "textSize": 100,
+    "metaSize": 100,
     "background": "#f2f1ee",
     "title": "#151514",
     "menu": "#151514",
@@ -101,6 +105,18 @@
       "width": 1600,
       "height": 1600,
       "category": "campaign",
+      "caption": "",
+      "alt": "",
+      "pinned": true
+    },
+    {
+      "id": "original-14",
+      "full": "/assets/photos/full/lookbook_10.webp",
+      "thumb": "/assets/photos/thumb/lookbook_10.webp",
+      "srcset": "/assets/photos/thumb/lookbook_10.webp 534w, /assets/photos/full/lookbook_10.webp 1334w",
+      "width": 1334,
+      "height": 2000,
+      "category": "lookbook",
       "caption": "",
       "alt": "",
       "pinned": true
@@ -192,18 +208,6 @@
       "category": "lookbook",
       "caption": "",
       "alt": ""
-    },
-    {
-      "id": "original-14",
-      "full": "/assets/photos/full/lookbook_10.webp",
-      "thumb": "/assets/photos/thumb/lookbook_10.webp",
-      "srcset": "/assets/photos/thumb/lookbook_10.webp 534w, /assets/photos/full/lookbook_10.webp 1334w",
-      "width": 1334,
-      "height": 2000,
-      "category": "lookbook",
-      "caption": "",
-      "alt": "",
-      "pinned": true
     },
     {
       "id": "original-48",
@@ -349,6 +353,18 @@
       "alt": ""
     },
     {
+      "id": "original-19",
+      "full": "/assets/photos/full/lookbook_studio_16_resize.webp",
+      "thumb": "/assets/photos/thumb/lookbook_studio_16_resize.webp",
+      "srcset": "/assets/photos/thumb/lookbook_studio_16_resize.webp 600w, /assets/photos/full/lookbook_studio_16_resize.webp 1500w",
+      "width": 1500,
+      "height": 2000,
+      "category": "lookbook",
+      "caption": "",
+      "alt": "",
+      "pinned": true
+    },
+    {
       "id": "original-57",
       "full": "/assets/photos/full/lookbook_studio_7_resize.webp",
       "thumb": "/assets/photos/thumb/lookbook_studio_7_resize.webp",
@@ -463,17 +479,6 @@
       "full": "/assets/photos/full/lookbook_studio_21_resize.webp",
       "thumb": "/assets/photos/thumb/lookbook_studio_21_resize.webp",
       "srcset": "/assets/photos/thumb/lookbook_studio_21_resize.webp 600w, /assets/photos/full/lookbook_studio_21_resize.webp 1500w",
-      "width": 1500,
-      "height": 2000,
-      "category": "lookbook",
-      "caption": "",
-      "alt": ""
-    },
-    {
-      "id": "original-19",
-      "full": "/assets/photos/full/lookbook_studio_16_resize.webp",
-      "thumb": "/assets/photos/thumb/lookbook_studio_16_resize.webp",
-      "srcset": "/assets/photos/thumb/lookbook_studio_16_resize.webp 600w, /assets/photos/full/lookbook_studio_16_resize.webp 1500w",
       "width": 1500,
       "height": 2000,
       "category": "lookbook",
