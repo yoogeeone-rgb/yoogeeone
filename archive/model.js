@@ -52,7 +52,8 @@ export function stateIssue(state) {
   if (!validList(state.categories,60,item=>filled(item.name,60))) return '분류 이름을 확인해 주세요.';
   const categories = new Set(state.categories.map(item=>item.id));
   const photo = item => validImage(item) && integer(item.width,1,16000) && integer(item.height,1,16000) && text(item.alt,180) && text(item.caption,1800)
-    && typeof item.hidden === 'boolean' && (item.category === '' || categories.has(item.category));
+    && typeof item.hidden === 'boolean' && (item.pinned === undefined || typeof item.pinned === 'boolean')
+    && (item.category === '' || categories.has(item.category));
   if (!validList(state.photos,1200,photo)) return '아카이브 사진의 형식과 분류를 확인해 주세요.';
   if (!validList(state.projects,120,item=>filled(item.title,140) && text(item.description,2500) && text(item.credits,300)
     && typeof item.hidden === 'boolean' && validList(item.photos,300,photo)
@@ -66,6 +67,7 @@ export function stateIssue(state) {
   if (!isRecord(s) || !text(s.title,70) || !text(s.description,200) || !text(s.image,64)) return '검색·공유 설정을 확인해 주세요.';
   if (!verificationValid(s.verification)) return 'Google Search Console 확인 코드는 content="…" 안의 값만 넣어 주세요.';
   if (!isRecord(state.inquiry) || typeof state.inquiry.enabled !== 'boolean' || !text(state.inquiry.note,400)) return '문의 양식 설정을 확인해 주세요.';
+  if (typeof state.shuffle !== 'boolean') return '랜덤 배치 설정을 확인해 주세요.';
   if (!analyticsValid(state.analytics)) return 'GoatCounter 코드는 영문 소문자·숫자·하이픈만 쓸 수 있습니다.';
   const w = state.watermark;
   if (!isRecord(w) || typeof w.enabled !== 'boolean' || !text(w.text,60) || !Object.hasOwn(watermarkPositions,w.position)
@@ -89,6 +91,7 @@ export function normalize(state) {
     seo:{title:'',description:'',image:'',verification:'',...seo},
     inquiry:{enabled:true,note:'',...inquiry},
     analytics:typeof state.analytics === 'string' ? state.analytics : '',
+    shuffle:state.shuffle === true,
     watermark:{enabled:false,text:'',position:'br',opacity:45,...watermark},
   };
 }
@@ -115,4 +118,23 @@ export function applyTheme(root, theme) {
   root.style.setProperty('--columns',String(theme.columns));
   root.style.setProperty('--mobile-columns',String(theme.mobileColumns));
   root.style.setProperty('--gap',theme.gap+'px');
+}
+
+/* Random order that keeps pinned photos in their places. The same seed gives the same order,
+   so the live preview does not jump while editing. */
+export function arrange(list, seed = Math.floor(Math.random() * 2 ** 32)) {
+  let t = seed >>> 0;
+  const random = () => {
+    t = (t + 0x6D2B79F5) >>> 0;
+    let r = Math.imul(t ^ (t >>> 15), 1 | t);
+    r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+  const free = list.filter(item => !item.pinned);
+  for (let i = free.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [free[i], free[j]] = [free[j], free[i]];
+  }
+  let next = 0;
+  return list.map(item => item.pinned ? item : free[next++]);
 }

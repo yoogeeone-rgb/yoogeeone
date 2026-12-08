@@ -220,3 +220,10 @@ html:has(body.manager),body.manager{overflow-x:clip;overscroll-behavior-x:none}
 .card-editor .upload input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .card-editor .upload:focus-within{outline:2px solid var(--accent)}
 .card-editor .editor-preview button{width:100%}
+
+/* Pin and random arrangement */
+.arrange-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 10px}
+.arrange-bar .field.inline{margin:0}
+.arrange-bar button{min-height:34px;padding:5px 13px;font-size:13px}
+.badge.pin{background:var(--ink);color:#0b0b0a}
+.card-actions{flex-wrap:wrap}

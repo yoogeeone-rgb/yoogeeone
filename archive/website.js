@@ -1,4 +1,4 @@
-import {applyTheme,normalize} from './model.js';
+import {applyTheme,normalize,arrange} from './model.js?v=5';
 import {seriesPath} from './seo.js';
 
 const archive = document.querySelector('#portfolio');
@@ -303,8 +303,11 @@ viewer.addEventListener('touchend',event=>{
   if (Math.abs(dx)>48 && Math.abs(dx)>Math.abs(dy)) showPhoto(selected+(dx<0?1:-1));
 },{passive:true});
 
+/* One random order per visit; pinned photos keep their places. */
+const visitSeed = Math.floor(Math.random() * 2 ** 32);
 function paint(data) {
   state=normalize(data);
+  if (state.shuffle) state = {...state, photos:arrange(state.photos, visitSeed)};
   applyTheme(document.documentElement,state.theme);
   renderNavigation();
   showArchive();
