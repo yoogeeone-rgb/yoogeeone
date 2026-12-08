@@ -8,6 +8,8 @@ export const fonts = {
   mono:['Monospace','monospace'],
 };
 export const colors = {background:'배경',title:'제목',menu:'메뉴·로고',subtitle:'부제',text:'본문',caption:'캡션',footer:'푸터'};
+/* Size of each kind of text, in % on top of the overall size. */
+export const textSizes = [['titleSize','제목 (Archive 큰 제목)','--title-scale'],['menuSize','메뉴 (Portfolio·Contact)','--menu-scale'],['textSize','본문','--text-scale'],['metaSize','캡션·메타 (분류·사진 수·설명·푸터)','--meta-scale']];
 export const layouts = {masonry:'원본 비율 연속 열',grid:'나란히',aligned:'두 열 정렬',staggered:'지그재그'};
 export const idValid = id => typeof id === 'string' && /^[a-z0-9-]{1,64}$/.test(id);
 export const hex = value => typeof value === 'string' && /^#[a-f\d]{6}$/i.test(value);
@@ -38,7 +40,8 @@ function issueTheme(theme) {
   return !isRecord(theme) || Object.keys(colors).some(role=>!hex(theme[role])) || !Object.hasOwn(fonts,theme.font)
     || !Object.hasOwn(fonts,theme.metaFont) || !Object.hasOwn(layouts,theme.layout)
     || !integer(theme.columns,2,5) || !integer(theme.mobileColumns,1,2) || !integer(theme.gap,6,40)
-    || !integer(theme.size,80,125) || typeof theme.captions !== 'boolean';
+    || !integer(theme.size,80,125) || typeof theme.captions !== 'boolean'
+    || textSizes.some(([key]) => !integer(theme[key],50,200));
 }
 
 export function stateIssue(state) {
@@ -83,10 +86,12 @@ export const analyticsValid = value => value === '' || (typeof value === 'string
 export function normalize(state) {
   const record = value => isRecord(value) ? value : {};
   const seo = record(state.seo), inquiry = record(state.inquiry), watermark = record(state.watermark);
+  const sizes = Object.fromEntries(textSizes.map(([key]) => [key, 100]));
   return {
     ...state,
     projects:(state.projects ?? []).map(project => ({unlisted:false,guide:false,...project})),
     events:state.events ?? [],
+    theme:{...sizes, ...record(state.theme)},
     packages:Array.isArray(state.packages) ? state.packages : [],
     seo:{title:'',description:'',image:'',verification:'',...seo},
     inquiry:{enabled:true,note:'',...inquiry},
@@ -115,6 +120,7 @@ export function applyTheme(root, theme) {
   root.style.setProperty('--font',fonts[theme.font][1]);
   root.style.setProperty('--meta-font',fonts[theme.metaFont][1]);
   root.style.setProperty('--scale',String(theme.size/100));
+  for (const [key,,variable] of textSizes) root.style.setProperty(variable,String(theme.size/100 * (theme[key] ?? 100)/100));
   root.style.setProperty('--columns',String(theme.columns));
   root.style.setProperty('--mobile-columns',String(theme.mobileColumns));
   root.style.setProperty('--gap',theme.gap+'px');
