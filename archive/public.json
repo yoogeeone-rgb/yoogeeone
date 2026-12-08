@@ -26,10 +26,10 @@
     "instagram": "https://www.instagram.com/yoogeeone/"
   },
   "theme": {
-    "titleSize": 100,
-    "menuSize": 100,
+    "titleSize": 105,
+    "menuSize": 105,
     "textSize": 100,
-    "metaSize": 100,
+    "metaSize": 90,
     "background": "#f2f1ee",
     "title": "#151514",
     "menu": "#151514",
