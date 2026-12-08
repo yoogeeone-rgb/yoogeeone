@@ -511,9 +511,12 @@ fields.addEventListener('change',event=>{
     return file.text();
   });
 });
+const previewStamp=Date.now().toString(36);
 function syncPreview(){
   if(!state)return;
-  const target=section==='wardrobe'?'/costume/?preview=1':section==='projects'&&projectId?'/?preview=1&series='+encodeURIComponent(projectId):'/?preview=1';
+  // A fresh address per admin visit, so the preview never shows a page the browser cached before the last deploy.
+  const base=section==='wardrobe'?'/costume/?preview=1':section==='projects'&&projectId?'/?preview=1&series='+encodeURIComponent(projectId):'/?preview=1';
+  const target=base+'&fresh='+previewStamp;
   if(target!==previewPath){frame.src=target;previewPath=target;}
 }
 /* The preview renders the real site at phone or desktop width and scales it to fit the panel. */
