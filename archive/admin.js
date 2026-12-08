@@ -5,7 +5,8 @@ import {preparePhoto} from './image-tools.js';
 import {seriesPath} from './seo.js';
 import {live} from './config.js';
 import {mountGalleries} from './admin-galleries.js';
-import {mountWardrobe,wardrobePreviewMessage,wardrobeChanges,wardrobeSaved,wardrobeProblem} from './admin-wardrobe.js';
+import {mountWardrobe,wardrobePreviewMessage,wardrobeChanges,wardrobeSaved,wardrobeProblem,moveWardrobeItem} from './admin-wardrobe.js';
+import {attachSortable} from './sortable.js';
 
 const tabs=document.querySelector('#panel-tabs');
 const title=document.querySelector('#panel-title');
@@ -98,7 +99,7 @@ function showPhotos(photos,path){
   photos.forEach((item,i)=>{
     const chosen=picked.has(item.id);
     cards.push(`<li class="card${item.hidden?' is-hidden':''}${chosen?' is-picked':''}${openPhoto===item.id?' is-open':''}" data-path="${path}" data-index="${i}" data-key="${esc(item.id)}">
-      <div class="thumb" draggable="true" title="끌어서 순서 바꾸기"><img src="${esc(photoUrl(item.thumb))}" alt="${esc(item.alt)}" loading="lazy"></div>
+      <div class="thumb" title="끌어서 순서 바꾸기"><img src="${esc(photoUrl(item.thumb))}" alt="${esc(item.alt)}" loading="lazy" draggable="false"></div>
       <span class="card-number" aria-hidden="true">${i+1}</span>
       <span class="card-badges">${item.pinned&&!project?'<span class="badge pin" title="랜덤 배치에서도 이 자리에 고정">고정</span>':''}${item.id===featured?`<span class="badge">대표</span>`:''}${item.hidden?'<span class="badge muted">숨김</span>':''}</span>
       <label class="card-pick" title="선택"><input type="checkbox" data-select aria-label="${i+1}번 사진 선택"${chosen?' checked':''}></label>
@@ -333,6 +334,15 @@ fields.addEventListener('click',event=>{
   render();
 });
 
+/* Photo and wardrobe cards: drag anywhere on a card (touch: press and hold) to reorder. */
+attachSortable(fields,{item:'.card-grid > .card',onMove:(el,from,to)=>{
+  if(busy)return render();
+  if(el.dataset.path){
+    if(from===to)return render();
+    move(el.dataset.path,from,to);
+    note(`사진을 ${to+1}번 자리로 옮겼습니다.`);
+  }else if(el.dataset.g!==undefined)moveWardrobeItem(Number(el.dataset.g),from,to);
+}});
 function rerenderBulk(path){
   const bar=fields.querySelector(`[data-bulk-path="${path}"]`);
   if(bar)bar.outerHTML=bulkBar(rows(path),path);

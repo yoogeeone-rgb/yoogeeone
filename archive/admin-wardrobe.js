@@ -207,6 +207,15 @@ function onClick(event) {
   if (action === 'del-photo') {items[i].photo = ''; items[i].credit = null; return changed(true);}
 }
 
+/* Drag-and-drop reorder from the admin's card grid. */
+export function moveWardrobeItem(g, from, to) {
+  const items = cat()?.groups[g]?.items;
+  if (!items || from === to || to < 0 || to >= items.length) return draw();
+  const [item] = items.splice(from, 1);
+  items.splice(to, 0, item);
+  changed(true);
+}
+
 /* What the live preview shows: draft data plus temporary addresses for new photos. */
 export function wardrobePreviewMessage() {
   if (!data) return null;
