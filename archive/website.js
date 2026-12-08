@@ -80,7 +80,7 @@ function showArchive() {
     filters.prepend(all);
   }
   grid.dataset.layout = guide ? 'guide' : state.theme.layout;
-  grid.replaceChildren(...shown.map((photo,index)=>{
+  const cards = shown.map((photo,index)=>{
     const figure = create('figure','', 'photo-card');
     figure.setAttribute('role','listitem');
     const button = create('button');
@@ -106,11 +106,35 @@ function showArchive() {
     if (guide) figure.prepend(create('span',number(index+1),'guide-number'));
     if ((guide || state.theme.captions) && photo.caption) figure.append(create('figcaption',photo.caption));
     return figure;
-  }));
+  });
+  placeCards(cards);
   const empty = document.querySelector('.empty');
   empty.hidden = Boolean(shown.length);
   if (!shown.length) empty.textContent = '표시할 사진이 없습니다.';
 }
+
+/* "원본 비율 연속 열": fill columns in reading order. Each photo goes into the shortest
+   column, so the first row reads 1, 2, 3 … from left to right and pinned positions hold. */
+const phone = matchMedia('(max-width:820px)');
+function placeCards(cards) {
+  if (grid.dataset.layout !== 'masonry') return grid.replaceChildren(...cards);
+  const count = Math.max(1, phone.matches ? state.theme.mobileColumns : state.theme.columns);
+  const columns = Array.from({length:count}, () => {
+    const column = create('div', '', 'masonry-col');
+    column.setAttribute('role', 'none');
+    return column;
+  });
+  const heights = new Array(count).fill(0);
+  for (const card of cards) {
+    const image = card.querySelector('img');
+    const ratio = image.height / image.width || 1.33;
+    const target = heights.indexOf(Math.min(...heights));
+    columns[target].append(card);
+    heights[target] += ratio + 0.06 + (card.querySelector('figcaption') ? 0.12 : 0);
+  }
+  grid.replaceChildren(...columns);
+}
+phone.addEventListener('change', () => { if (state) showArchive(); });
 
 function showPhoto(index) {
   if (!shown.length) return;
