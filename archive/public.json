@@ -58,17 +58,6 @@
   ],
   "photos": [
     {
-      "id": "esmod-group",
-      "full": "/assets/photos/full/esmod-group.webp",
-      "thumb": "/assets/photos/thumb/esmod-group.webp",
-      "srcset": "/assets/photos/thumb/esmod-group.webp 720w, /assets/photos/full/esmod-group.webp 1875w",
-      "width": 1875,
-      "height": 2500,
-      "category": "editorial",
-      "caption": "",
-      "alt": "세 모델의 패션 화보"
-    },
-    {
       "id": "original-2",
       "full": "/assets/photos/full/lookbook_2.webp",
       "thumb": "/assets/photos/thumb/lookbook_2.webp",
@@ -77,7 +66,8 @@
       "height": 2000,
       "category": "editorial",
       "caption": "",
-      "alt": ""
+      "alt": "",
+      "pinned": true
     },
     {
       "id": "original-3",
@@ -88,7 +78,8 @@
       "height": 2000,
       "category": "lookbook",
       "caption": "",
-      "alt": ""
+      "alt": "",
+      "pinned": true
     },
     {
       "id": "original-4",
@@ -100,6 +91,18 @@
       "category": "campaign",
       "caption": "",
       "alt": ""
+    },
+    {
+      "id": "esmod-group",
+      "full": "/assets/photos/full/esmod-group.webp",
+      "thumb": "/assets/photos/thumb/esmod-group.webp",
+      "srcset": "/assets/photos/thumb/esmod-group.webp 720w, /assets/photos/full/esmod-group.webp 1875w",
+      "width": 1875,
+      "height": 2500,
+      "category": "editorial",
+      "caption": "",
+      "alt": "세 모델의 패션 화보",
+      "pinned": true
     },
     {
       "id": "original-5",
@@ -744,5 +747,6 @@
     "text": "",
     "position": "br",
     "opacity": 45
-  }
+  },
+  "shuffle": false
 }
