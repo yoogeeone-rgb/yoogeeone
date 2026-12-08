@@ -1,4 +1,4 @@
-import {applyTheme,normalize,arrange} from './model.js?v=11';
+import {applyTheme,normalize,arrange} from './model.js?v=12';
 import {seriesPath} from './seo.js';
 
 const archive = document.querySelector('#portfolio');
@@ -271,7 +271,7 @@ function renderCalendar() {
     }
   }
   calendar.append(controls,table);
-  items.sort((a,b)=>a.date.localeCompare(b.date)).forEach(event=>calendar.append(create('p',event.date+' · '+event.title)));
+  calendar.append(create('p','색이 칠해진 날은 촬영 일정이 있는 날입니다.','calendar-note'));
 }
 
 function renderContact() {

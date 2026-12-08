@@ -1,7 +1,7 @@
 import {githubStore} from './github-store.js';
 import {hasCredentials,rememberCredentials,unlockCredentials,resetCredentials} from './admin-vault.js';
 import {readDraft,writeDraft} from './admin-drafts.js';
-import {publicState,stateIssue,normalize} from './model.js?v=11';
+import {publicState,stateIssue,normalize} from './model.js?v=12';
 import {seoFiles} from './seo.js';
 
 const signIn = document.querySelector('#sign-in');
@@ -14,7 +14,10 @@ const signOut = document.querySelector('#sign-out');
 const files = new Map();
 const previews = new Map();
 const mime = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/avif':'avif'};
-let client;
+let client, secret;
+
+/* The admin password, kept in memory only, unlocks the private schedule. */
+export const adminSecret = () => secret;
 
 function addPendingFile(path,file) {
   files.set(path,file);
@@ -130,6 +133,7 @@ export function bindLogin(onAuthenticated) {
       client = githubStore(token);
       const latest = await loadArchive();
       if (!connected) await rememberCredentials(password.value,token);
+      secret = password.value;
       await onAuthenticated(latest);
       signIn.hidden = true;
       tokenInput.value = '';
