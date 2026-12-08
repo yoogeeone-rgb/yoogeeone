@@ -1,4 +1,4 @@
-import {fonts,colors,layouts,stateIssue,publicState,normalize,watermarkPositions} from './model.js';
+import {fonts,colors,layouts,stateIssue,publicState,normalize,watermarkPositions,arrange} from './model.js?v=8';
 import {bindLogin,photoUrl,stagePhoto,publishArchive,readCalendar,store} from './admin-session.js';
 import {parseSchedule} from './schedule.js';
 import {preparePhoto} from './image-tools.js';
@@ -100,15 +100,15 @@ function showPhotos(photos,path){
     cards.push(`<li class="card${item.hidden?' is-hidden':''}${chosen?' is-picked':''}${openPhoto===item.id?' is-open':''}" data-path="${path}" data-index="${i}" data-key="${esc(item.id)}">
       <div class="thumb" draggable="true" title="끌어서 순서 바꾸기"><img src="${esc(photoUrl(item.thumb))}" alt="${esc(item.alt)}" loading="lazy"></div>
       <span class="card-number" aria-hidden="true">${i+1}</span>
-      <span class="card-badges">${item.id===featured?`<span class="badge">대표</span>`:''}${item.hidden?'<span class="badge muted">숨김</span>':''}</span>
+      <span class="card-badges">${item.pinned&&!project?'<span class="badge pin" title="랜덤 배치에서도 이 자리에 고정">고정</span>':''}${item.id===featured?`<span class="badge">대표</span>`:''}${item.hidden?'<span class="badge muted">숨김</span>':''}</span>
       <label class="card-pick" title="선택"><input type="checkbox" data-select aria-label="${i+1}번 사진 선택"${chosen?' checked':''}></label>
-      <div class="card-actions">${btn('edit-photo',openPhoto===item.id?'닫기':'편집')}${btn('visibility',item.hidden?'공개':'숨기기')}${btn('remove','삭제')}</div>
+      <div class="card-actions">${btn('edit-photo',openPhoto===item.id?'닫기':'편집')}${project?'':btn('pin',item.pinned?'고정 해제':'고정')}${btn('visibility',item.hidden?'공개':'숨기기')}${btn('remove','삭제')}</div>
     </li>`);
     if(openPhoto===item.id)cards.push(`<li class="card-editor" data-path="${path}" data-index="${i}" data-key="${esc(item.id)}">
       <div class="editor-preview"><img src="${esc(photoUrl(item.thumb))}" alt=""><span>${i+1}번 · ${item.width}×${item.height}px</span></div>
       <div>${photoFields(item,path,i)}<div class="editor-actions">${btn('up','← 앞으로',!i?'disabled':'')}${btn('down','뒤로 →',i===photos.length-1?'disabled':'')}
       ${project?btn('cover',item.id===project.cover?'프로젝트 대표 사진':'프로젝트 대표로',item.id===project.cover?'disabled':''):btn('share-image',item.id===state.seo.image?'공유 대표 사진':'공유 대표로',item.id===state.seo.image?'disabled':'')}
-      ${btn('edit-photo','닫기')}</div></div></li>`);
+      ${project?'':btn('pin',item.pinned?'자리 고정 해제':'이 자리에 고정')}${btn('edit-photo','닫기')}</div></div></li>`);
   });
   return dropzone(path)+bulkBar(photos,path)+(photos.length?`<ul class="card-grid">${cards.join('')}</ul>`:'<p class="empty-state">아직 사진이 없습니다. 위에 사진을 끌어다 놓으세요.</p>');
 }
@@ -121,11 +121,12 @@ function bulkBar(photos,path){
   return `<div class="bulk-bar${count?'':' is-empty'}" data-bulk-path="${path}">${btn('pick-all',count===photos.length&&count?'선택 해제':'전체 선택')}`
     +(count?`<strong>${count}장 선택</strong><select data-bulk="category" aria-label="선택한 사진 분류 바꾸기">${options(categories)}</select>`
     +(projectOptions.length>1?`<select data-bulk="project" aria-label="선택한 사진을 프로젝트에 추가">${options(projectOptions)}</select>`:'')
-    +btn('bulk-top','맨 위로')+btn('bulk-hide','숨기기')+btn('bulk-show','공개')+btn('bulk-remove','삭제'):'<span class="note">사진을 끌어 순서를 바꾸고, 여러 장을 선택해 한 번에 바꿀 수 있습니다.</span>')+'</div>';
+    +btn('bulk-top','맨 위로')+(path==='photos'?btn('bulk-pin','고정')+btn('bulk-unpin','고정 해제'):'')+btn('bulk-hide','숨기기')+btn('bulk-show','공개')+btn('bulk-remove','삭제'):'<span class="note">사진을 끌어 순서를 바꾸고, 여러 장을 선택해 한 번에 바꿀 수 있습니다.</span>')+'</div>';
 }
 
 function photos(){
-  return showPhotos(state.photos,'photos');
+  const pinned=state.photos.filter(item=>item.pinned).length;
+  return showPhotos(state.photos,'photos').replace('<div class="bulk-bar',`<div class="arrange-bar">${check('홈페이지에 들어올 때마다 랜덤 배치','shuffle',state.shuffle)}${btn('shuffle-now','지금 한 번 섞기')}<span class="note">${pinned?`고정한 사진 ${pinned}장은 제자리에 있고 나머지만 섞입니다.`:'사진을 고정하면 섞을 때도 그 자리에 남습니다.'}</span></div><div class="bulk-bar`);
 }
 
 function categories(){
@@ -297,6 +298,12 @@ fields.addEventListener('click',event=>{
   if(action==='load-version')return loadVersion(target.closest('[data-version]').dataset.version);
   const bulkPath=target.closest('[data-bulk-path]')?.dataset.bulkPath;
   if(bulkPath)return bulk(bulkPath,action);
+  if(action==='shuffle-now') {
+    state.photos=arrange(state.photos);
+    openPhoto='';
+    mark();render();
+    return note('고정하지 않은 사진을 섞었습니다. 마음에 들면 홈페이지에 반영하세요.');
+  }
   if(action==='add-package') {
     state.packages.push({id:objectId(),name:'새 촬영 상품',price:'',description:'',hidden:false});
     mark();return render(`[data-field="packages.${state.packages.length-1}.name"]`);
@@ -321,6 +328,7 @@ fields.addEventListener('click',event=>{
   if(action==='visibility')item.hidden=!item.hidden;
   if(action==='cover')activeProject().cover=item.id;
   if(action==='share-image')state.seo.image=item.id;
+  if(action==='pin')item.pinned=!item.pinned;
   mark();
   render();
 });
@@ -353,6 +361,7 @@ function bulk(path,action,value){
     items.splice(0,items.length,...chosen,...rest);
   }
   if(action==='bulk-hide'||action==='bulk-show')chosen.forEach(item=>item.hidden=action==='bulk-hide');
+  if(action==='bulk-pin'||action==='bulk-unpin')chosen.forEach(item=>item.pinned=action==='bulk-pin');
   if(action==='category')chosen.forEach(item=>item.category=value==='-'?'':value);
   if(action==='project'){
     const project=state.projects.find(item=>item.id===value);
