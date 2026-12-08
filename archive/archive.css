@@ -135,3 +135,4 @@ html:has(dialog[open]){overflow:hidden}
 /* Masonry in reading order: JS places cards into these columns */
 .photo-grid[data-layout="masonry"]{columns:auto;display:flex;align-items:flex-start;gap:var(--gap)}
 .masonry-col{flex:1 1 0;min-width:0}
+.contact .calendar-note{font:400 calc(11px * var(--meta-scale)) var(--meta-font);color:var(--caption);margin-top:10px}

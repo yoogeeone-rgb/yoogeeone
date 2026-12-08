@@ -61,7 +61,7 @@ export function stateIssue(state) {
   if (!validList(state.projects,120,item=>filled(item.title,140) && text(item.description,2500) && text(item.credits,300)
     && typeof item.hidden === 'boolean' && validList(item.photos,300,photo)
     && (item.cover === '' || item.photos.some(photo=>photo.id === item.cover)))) return '프로젝트의 제목·대표 사진·내용을 확인해 주세요.';
-  if (!validList(state.events,160,item=>validDate(item.date) && filled(item.title,140)
+  if (!validList(state.events,400,item=>validDate(item.date) && (item.title === undefined || text(item.title,140))
     && (item.source === undefined || item.source === 'sheet'))) return '일정에 유효한 날짜와 제목을 입력해 주세요.';
   if (!validList(state.projects,120,item=>typeof item.unlisted === 'boolean' && typeof item.guide === 'boolean')) return '프로젝트 공개 방식을 확인해 주세요.';
   if (!validList(state.packages,40,item=>filled(item.name,80) && text(item.price,60) && text(item.description,800)

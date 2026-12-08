@@ -1,5 +1,6 @@
-import {fonts,colors,layouts,stateIssue,publicState,normalize,watermarkPositions,arrange,textSizes} from './model.js?v=11';
-import {bindLogin,photoUrl,stagePhoto,publishArchive,readCalendar,store} from './admin-session.js';
+import {fonts,colors,layouts,stateIssue,publicState,normalize,watermarkPositions,arrange,textSizes} from './model.js?v=12';
+import {bindLogin,photoUrl,stagePhoto,publishArchive,readCalendar,store,adminSecret} from './admin-session.js';
+import {mountSchedule,prepareSchedule,scheduleChanges,scheduleSaved,scheduleCount} from './admin-schedule.js';
 import {parseSchedule} from './schedule.js';
 import {preparePhoto} from './image-tools.js';
 import {seriesPath} from './seo.js';
@@ -177,14 +178,7 @@ function design(){
     +input('불투명도 (%)','watermark.opacity',state.watermark.opacity,'number','min="10" max="90"')+'</div>';
 }
 
-function events(){
-  return '<div class="section-head"><p class="note">등록한 일정은 Contact 달력에 표시됩니다.</p>'+btn('add-event','일정 추가')+'</div>'
-    +'<details><summary>Google Sheets 일정 가져오기</summary><p class="note">날짜와 일정 열이 있는 CSV를 사용하세요. 날짜 형식은 YYYY-MM-DD입니다. 가져온 일정만 교체됩니다.</p><div class="field-grid">'
-    +'<label class="field">게시한 Google Sheets CSV 링크<input type="url" id="sheet-url" maxlength="1500"></label>'
-    +btn('sheet-link','링크로 가져오기')+'</div><label class="upload">CSV 파일 선택<input type="file" id="sheet-file" accept=".csv,text/csv"></label></details>'
-    +'<ul class="entry-list">'+state.events.map((item,i)=>sortable(item,'events',i,state.events.length,
-    input('날짜','events.'+i+'.date',item.date,'date')+input('일정','events.'+i+'.title',item.title,'text','maxlength="140"'),btn('remove','삭제'))).join('')+'</ul>';
-}
+function events(){return '<div id="schedule-root"></div>';}
 function packages(){
   return '<div class="section-head"><span class="note">공개한 상품은 Contact 창과 문의 양식에 표시됩니다.</span>'+btn('add-package','상품 추가')+'</div>'
     +'<ul class="entry-list">'+state.packages.map((item,i)=>sortable(item,'packages',i,state.packages.length,
@@ -225,16 +219,21 @@ function galleries(){return '<div id="gallery-root"></div>';}
 function wardrobe(){return '<div id="wardrobe-root"></div>';}
 const renderers={photos,projects,categories,packages,wardrobe,site,seo,design,events,galleries,history};
 
+function scheduleContext(){
+  return {store,note,readCalendar,secret:adminSecret,legacyEvents:()=>state.events,
+    setPublicEvents:list=>{state.events=list;mark();}};
+}
 function render(focus){
   tabs.innerHTML=groups.map(([group,ids])=>`<p class="nav-group">${group}</p>`+ids.map(id=>`<button type="button" data-panel="${id}" aria-pressed="${section===id}">${icons[id]}<span>${sections[id]}</span></button>`).join('')).join('');
   title.textContent=sections[section];
   const hidden=list=>list.filter(item=>item.hidden).length;
   meta.textContent=section==='photos'?`전체 ${state.photos.length}장`+(hidden(state.photos)?` · 숨김 ${hidden(state.photos)}장`:'')
-    :section==='projects'?`${state.projects.length}개`:section==='packages'?`${state.packages.length}개`:section==='events'?`${state.events.length}개`:'';
+    :section==='projects'?`${state.projects.length}개`:section==='packages'?`${state.packages.length}개`:section==='events'?`${scheduleCount()??state.events.length}개`:'';
   syncPreview();
   fields.innerHTML=renderers[section]();
   form.dataset.standalone=String(standalone.has(section));
   if(section==='wardrobe')mountWardrobe(fields.querySelector('#wardrobe-root'),{store,note,mark,preview:updatePreview});
+  if(section==='events')mountSchedule(fields.querySelector('#schedule-root'),scheduleContext());
   if(section==='galleries')mountGalleries(fields.querySelector('#gallery-root'),{store,note,contact:state.contact});
   if(focus) fields.querySelector(focus)?.focus();
 }
@@ -547,9 +546,9 @@ form.addEventListener('submit',async event=>{
   lock(true);
   note('GitHub에 저장하고 있습니다.');
   try {
-    const more=await wardrobeChanges();
+    const more=[...await wardrobeChanges(),...await scheduleChanges()];
     const response=await publishArchive(state,version,(done,total)=>note(`GitHub에 저장하고 있습니다. 파일 ${done+1} / ${total}`),more);
-    wardrobeSaved();
+    wardrobeSaved();scheduleSaved();
     versions=undefined;
     version=response.version;
     dirty=false;
@@ -562,6 +561,7 @@ bindLogin(latest => {
   if (!dirty) ({state,version}=latest);
   versions=undefined;
   workspace.hidden=false;
+  prepareSchedule(scheduleContext());
   note(dirty ? '저장하지 않은 변경이 있습니다.' : '홈페이지에 반영 버튼을 누르면 저장됩니다.');
   render();
 });
