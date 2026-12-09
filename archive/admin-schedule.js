@@ -51,6 +51,7 @@ async function unlock(password) {
 export function prepareSchedule(context) {
   ctx = context;
   loading ??= load().catch(error => {status = 'error'; loading = undefined; ctx.note('일정을 불러오지 못했습니다. ' + error.message, true);});
+  loading.then(() => ctx.loaded?.());
 }
 
 export function mountSchedule(element, context) {
@@ -302,3 +303,13 @@ function listenOnce() {
   addEventListener('touchcancel', () => endDrag(true));
   addEventListener('keydown', event => { if (drag && event.key === 'Escape') endDrag(true); });
 }
+
+/* Events from today for the dashboard; null while the schedule is locked or loading. */
+export function upcomingEvents(days = 14) {
+  if (status !== 'open' || !events) return null;
+  const from = iso(new Date());
+  const until = iso(new Date(Date.now() + days * 86400000));
+  return events.filter(event => event.date >= from && event.date <= until)
+    .sort((a, b) => (a.date + (a.time || '99')).localeCompare(b.date + (b.time || '99')));
+}
+export const scheduleState = () => status;

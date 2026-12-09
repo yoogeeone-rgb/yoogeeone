@@ -1,6 +1,6 @@
-import {fonts,colors,layouts,stateIssue,publicState,normalize,watermarkPositions,arrange,textSizes} from './model.js?v=12';
+import {fonts,colors,layouts,stateIssue,publicState,normalize,watermarkPositions,arrange,textSizes} from './model.js?v=13';
 import {bindLogin,photoUrl,stagePhoto,publishArchive,readCalendar,store,adminSecret} from './admin-session.js';
-import {mountSchedule,prepareSchedule,scheduleChanges,scheduleSaved,scheduleCount} from './admin-schedule.js';
+import {mountSchedule,prepareSchedule,scheduleChanges,scheduleSaved,scheduleCount,upcomingEvents,scheduleState} from './admin-schedule.js?v=14';
 import {parseSchedule} from './schedule.js';
 import {preparePhoto} from './image-tools.js';
 import {seriesPath} from './seo.js';
@@ -18,10 +18,11 @@ const status=document.querySelector('#status');
 const workspace=document.querySelector('#workspace');
 const frame=document.querySelector('#draft-frame');
 const preview=document.querySelector('#preview');
-const sections={photos:'사진',projects:'프로젝트·가이드',categories:'분류',packages:'촬영 상품',wardrobe:'의상 가이드',site:'메뉴·연락처',seo:'검색·공유·통계',design:'색상·글꼴',events:'일정',galleries:'고객 갤러리',history:'변경 기록'};
-const groups=[['홈페이지',['photos','projects','categories','packages','wardrobe','site','seo','design']],['운영',['events','galleries','history']]];
+const sections={home:'대시보드',photos:'사진',projects:'프로젝트·가이드',categories:'분류',packages:'촬영 상품',wardrobe:'의상 가이드',site:'메뉴·연락처',seo:'검색·공유·통계',design:'색상·글꼴',events:'일정',galleries:'고객 갤러리',history:'변경 기록'};
+const groups=[['',['home']],['홈페이지',['photos','projects','categories','packages','wardrobe','site','seo','design']],['운영',['events','galleries','history']]];
 const svg=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const icons={
+  home:svg('M4 13h7V4H4zM13 20h7v-9h-7zM4 20h7v-5H4zM13 9h7V4h-7z'),
   photos:svg('M4 5h16v14H4zM4 15l4.5-4.5 4 4 2.5-2.5L20 17M15.5 9.5h.01'),
   projects:svg('M3 7h7l2 2h9v10H3zM3 7V5h6'),
   categories:svg('M3 12V4h8l10 10-8 8zM7.5 8.5h.01'),
@@ -38,8 +39,9 @@ const standalone=new Set(['galleries','history']);
 const meta=document.querySelector('#panel-meta');
 const device=preview.querySelector('.device');
 const labelByPage={portfolio:'Portfolio',contact:'Contact',instagram:'Instagram'};
-let state,version,section='photos',projectId='',openPhoto='',busy=false,dirty=false,drag,previewPath,versions;
+let state,version,section='home',projectId='',openPhoto='',busy=false,dirty=false,drag,previewPath,versions;
 const picked=new Set();
+const changed=new Set();
 const esc=value=>String(value??'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
 const objectId=()=>crypto.randomUUID();
 const btn=(action,label,options='')=>`<button type="button" data-action="${action}" ${options}>${esc(label)}</button>`;
@@ -66,12 +68,15 @@ function updatePreview(){
     photo.full = photoUrl(photo.full);
     if (photo.srcset) photo.srcset = photo.srcset.split(', ').map(entry => {const [src,size] = entry.split(' '); return photoUrl(src) + ' ' + size;}).join(', ');
   }
-  frame.contentWindow?.postMessage({kind:'yoogeeone-archive-preview',state:draft},location.origin);
+  const view=['site','packages','events','seo'].includes(section)?'contact':'';
+  frame.contentWindow?.postMessage({kind:'yoogeeone-archive-preview',state:draft,view},location.origin);
 }
-function mark(){
+function mark(where=section){
   dirty=true;
+  if(where&&where!=='home'&&where!=='history')changed.add(where);
   submit.disabled=busy;
-  note('저장하지 않은 변경이 있습니다.');
+  note(changed.size?`저장하지 않은 변경: ${[...changed].map(id=>sections[id]).join(' · ')}`:'저장하지 않은 변경이 있습니다.');
+  tabs.querySelectorAll('[data-panel]').forEach(button=>button.classList.toggle('has-change',changed.has(button.dataset.panel)));
   updatePreview();
 }
 
@@ -133,11 +138,13 @@ function photos(){
 
 function categories(){
   return '<div class="section-head"><span class="note">저장하면 공개 홈페이지의 Archive 필터에 표시됩니다.</span>'+btn('add-category','분류 추가')+'</div>'
-    + '<ul class="entry-list">'+state.categories.map((item,i)=>sortable(item,'categories',i,state.categories.length,input('분류 이름','categories.'+i+'.name',item.name,'text','maxlength="60"'),btn('remove','삭제'))).join('')+'</ul>';
+    + '<ul class="entry-list">'+state.categories.map((item,i)=>sortable(item,'categories',i,state.categories.length,input('분류 이름','categories.'+i+'.name',item.name,'text','maxlength="60"'),`<span class="tag">${state.photos.filter(photo=>photo.category===item.id).length}장</span>`+btn('remove','삭제'))).join('')+'</ul>'
+    + `<p class="note">분류가 없는 사진: ${state.photos.filter(photo=>!photo.category).length}장 · 사진 탭에서 여러 장을 선택해 한 번에 분류할 수 있어요.</p>`;
 }
 
 function projects(){
   const active=activeProject();
+  if(!state.projects.length)return `<div class="empty-card"><h3>아직 프로젝트가 없어요</h3><p>화보 시리즈나 포즈·의상 가이드를 프로젝트로 묶으면 Archive에서 시리즈로 열리고, 프로젝트마다 공유 링크가 생겨요.</p>${btn('add-project','첫 프로젝트 만들기','class="primary"')}</div>`;
   return '<div class="section-head"><span class="note">사진을 프로젝트별로 모으면 Archive에서 시리즈로 열 수 있습니다.</span>'+btn('add-project','프로젝트 추가')+'</div>'
     + '<ul class="entry-list">'+state.projects.map((item,i)=>sortable(item,'projects',i,state.projects.length,
     `<span>${esc(item.title)} · ${item.photos.length}장${item.hidden?' · 숨김':''}</span>`,
@@ -162,20 +169,51 @@ function site(){
 function design(){
   const t=state.theme;
   const opts=Object.entries(fonts).map(([id,[name]])=>[id,name]);
-  return '<div class="field-grid">'+Object.entries(colors).map(([key,name])=>`<div class="color-row">${input(name+' HEX','theme.'+key,t[key],'text','maxlength="7"')}${input('색상 선택','theme.'+key,t[key],'color')}</div>`).join('')+'</div>'
-    + '<div class="field-grid">'+select('제목·본문 글꼴','theme.font',t.font,opts)+select('메타데이터·캡션 글꼴','theme.metaFont',t.metaFont,opts)
-    +input('전체 글자 크기 (%)','theme.size',t.size,'number','min="80" max="125"')+select('배치 방식','theme.layout',t.layout,Object.entries(layouts))
-    +input('PC 열 수','theme.columns',t.columns,'number','min="2" max="5"')+input('모바일 열 수','theme.mobileColumns',t.mobileColumns,'number','min="1" max="2"')
-    +input('사진 간격 (px)','theme.gap',t.gap,'number','min="6" max="40"')+'</div>'
-    +'<h3>글자 크기 따로 정하기</h3><p class="note">전체 글자 크기 위에 곱해집니다. 100%가 기본이고, 50~200% 사이로 정할 수 있어요. 바꾸면 미리보기에 바로 보입니다.</p>'
-    +'<div class="size-grid">'+textSizes.map(([key,label])=>`<label class="field size-field">${esc(label)}<span class="size-pair"><input type="range" min="50" max="200" step="5" data-field="theme.${key}" value="${t[key]}" aria-label="${esc(label)} 슬라이더"><input type="number" min="50" max="200" data-field="theme.${key}" value="${t[key]}"></span></label>`).join('')+'</div>'
-    +check('작성한 설명을 사진 아래에도 표시','theme.captions',t.captions)
-    +'<p class="note">설명은 사진 확대 화면에도 나타납니다.</p>'
-    +'<h3>업로드 워터마크</h3><p class="note">켜 두면 이후 올리는 사진에 글자가 새겨집니다. 이미 올린 사진은 바뀌지 않습니다.</p>'
-    +check('새로 올리는 사진에 워터마크 넣기','watermark.enabled',state.watermark.enabled)
-    +'<div class="field-grid">'+input('워터마크 글자','watermark.text',state.watermark.text,'text','maxlength="60" placeholder="© '+esc(state.brand)+'"')
-    +select('위치','watermark.position',state.watermark.position,Object.entries(watermarkPositions))
-    +input('불투명도 (%)','watermark.opacity',state.watermark.opacity,'number','min="10" max="90"')+'</div>';
+  const color=(key,name)=>`<label class="field color-field">${esc(name)}<span class="color-pair"><input type="color" data-field="theme.${key}" value="${esc(t[key])}" aria-label="${esc(name)} 색 고르기"><input type="text" data-field="theme.${key}" value="${esc(t[key])}" maxlength="7" spellcheck="false"></span></label>`;
+  const card=(title,note,body)=>`<section class="panel-card"><h3>${title}</h3>${note?`<p class="note">${note}</p>`:''}${body}</section>`;
+  return card('색상','색 견본을 눌러 고르거나 HEX 값을 직접 입력하세요.','<div class="color-grid">'+Object.entries(colors).map(([key,name])=>color(key,name)).join('')+'</div>')
+    +card('글꼴','','<div class="field-grid">'+select('제목·본문 글꼴','theme.font',t.font,opts)+select('메타데이터·캡션 글꼴','theme.metaFont',t.metaFont,opts)+'</div>')
+    +card('글자 크기','전체 크기 위에 항목별 크기가 곱해집니다. 100%가 기본이에요.',
+      '<div class="field-grid">'+input('전체 글자 크기 (%)','theme.size',t.size,'number','min="80" max="125"')+'</div>'
+      +'<div class="size-grid">'+textSizes.map(([key,label])=>`<label class="field size-field">${esc(label)}<span class="size-pair"><input type="range" min="50" max="200" step="5" data-field="theme.${key}" value="${t[key]}" aria-label="${esc(label)} 슬라이더"><input type="number" min="50" max="200" data-field="theme.${key}" value="${t[key]}"></span></label>`).join('')+'</div>')
+    +card('사진 배치','',
+      '<div class="field-grid">'+select('배치 방식','theme.layout',t.layout,Object.entries(layouts))+input('사진 간격 (px)','theme.gap',t.gap,'number','min="6" max="40"')
+      +input('PC 열 수','theme.columns',t.columns,'number','min="2" max="5"')+input('모바일 열 수','theme.mobileColumns',t.mobileColumns,'number','min="1" max="2"')+'</div>'
+      +check('작성한 설명을 사진 아래에도 표시','theme.captions',t.captions)+'<p class="note">설명은 사진 확대 화면에도 나타납니다.</p>')
+    +card('업로드 워터마크','켜 두면 이후 올리는 사진에 글자가 새겨집니다. 이미 올린 사진은 바뀌지 않아요.',
+      check('새로 올리는 사진에 워터마크 넣기','watermark.enabled',state.watermark.enabled)
+      +'<div class="field-grid">'+input('워터마크 글자','watermark.text',state.watermark.text,'text','maxlength="60" placeholder="© '+esc(state.brand)+'"')
+      +select('위치','watermark.position',state.watermark.position,Object.entries(watermarkPositions))
+      +input('불투명도 (%)','watermark.opacity',state.watermark.opacity,'number','min="10" max="90"')+'</div>');
+}
+
+/* Dashboard: today's overview, upcoming events and what is worth fixing. */
+function home(){
+  const now=new Date();
+  const shown=state.photos.filter(p=>!p.hidden);
+  const noAlt=shown.filter(p=>!p.alt?.trim()).length;
+  const upcoming=upcomingEvents(14);
+  const lockedSchedule=scheduleState()==='locked';
+  const packagesShown=state.packages.filter(p=>!p.hidden);
+  const last=versions?.[0]?.date;
+  if(!versions)ensureVersions();
+  const todos=[
+    noAlt&&[`설명(대체 텍스트)이 없는 사진 ${noAlt}장`,'검색엔진과 화면 낭독기가 사진 내용을 알 수 있게 짧은 설명을 넣어 주세요.','photos'],
+    state.packages.some(p=>!p.hidden&&(!p.price.trim()||p.name==='새 촬영 상품'))&&['내용이 비어 있는 촬영 상품','가격이나 이름이 비어 있는 상품이 Contact 창에 그대로 보이고 있어요.','packages'],
+    !state.seo.verification&&['Google Search Console 미등록','등록하면 구글 검색에 사이트가 더 빨리 반영되고 검색 성과를 볼 수 있어요.','seo'],
+    !state.analytics&&['방문 통계 꺼짐','GoatCounter 코드를 넣으면 방문 수와 많이 본 사진을 볼 수 있어요.','seo'],
+    !state.categories.length&&['분류 없음','분류를 만들면 Archive에서 필터로 사진을 나눠 볼 수 있어요.','categories'],
+  ].filter(Boolean);
+  const day=date=>new Date(date+'T00:00:00').toLocaleDateString('ko-KR',{month:'numeric',day:'numeric',weekday:'short'});
+  const stat=(label,value,sub,panel)=>`<button type="button" class="stat" data-action="goto" data-to="${panel}"><span>${label}</span><b>${value}</b><em>${sub}</em></button>`;
+  return `<p class="dash-date">${now.toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'long'})}${last?` · 마지막 저장 ${new Date(last).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}`:''}</p>
+    <div class="stats">${stat('공개 사진',shown.length+'장',state.photos.length-shown.length?`숨김 ${state.photos.length-shown.length}장`:'모두 공개','photos')}
+    ${stat('프로젝트',state.projects.length+'개',`공개 ${state.projects.filter(p=>!p.hidden).length}개`,'projects')}
+    ${stat('다가오는 일정',upcoming?upcoming.length+'개':'—','앞으로 2주','events')}
+    ${stat('촬영 상품',packagesShown.length+'개','Contact에 표시','packages')}</div>
+    <div class="dash-grid"><section class="panel-card"><h3>다가오는 일정</h3>${lockedSchedule?'<p class="note">일정이 잠겨 있어요. 일정 탭에서 비밀번호를 입력해 주세요.</p>':!upcoming?'<p class="note">일정을 여는 중입니다.</p>':upcoming.length?`<ul class="dash-events">${upcoming.slice(0,6).map(e=>`<li><span>${esc(day(e.date))}${e.time?' '+esc(e.time):''}</span><b>${esc(e.title||'(제목 없음)')}</b></li>`).join('')}</ul>`:'<p class="note">앞으로 2주 동안 일정이 없어요.</p>'}${btn('goto','일정 열기','data-to="events"')}</section>
+    <section class="panel-card"><h3>할 일 ${todos.length?`<span class="tag">${todos.length}</span>`:''}</h3>${todos.length?`<ul class="todos">${todos.map(([title,text,panel])=>`<li><div><b>${esc(title)}</b><p class="note">${esc(text)}</p></div>${btn('goto','열기',`data-to="${panel}"`)}</li>`).join('')}</ul>`:'<p class="note">지금은 손볼 것이 없어요.</p>'}</section></div>
+    <section class="panel-card quick"><h3>바로 가기</h3><div class="quick-actions">${btn('goto','사진 올리기','data-to="photos"')}${btn('goto','일정 추가','data-to="events"')}${btn('goto','의상 가이드 편집','data-to="wardrobe"')}${btn('goto','고객 갤러리 만들기','data-to="galleries"')}<a class="button-link" href="https://yoogeeone.kr/" target="_blank" rel="noopener">홈페이지 열기 ↗</a></div></section>`;
 }
 
 function events(){return '<div id="schedule-root"></div>';}
@@ -205,9 +243,16 @@ function seo(){
     +'<p class="note">'+(code?`<a href="https://${esc(code)}.goatcounter.com" target="_blank" rel="noopener">통계 대시보드 열기 ↗</a>`:'<a href="https://www.goatcounter.com/signup" target="_blank" rel="noopener">GoatCounter 가입 ↗</a>')+'</p></div>';
 }
 
+let versionsLoading=false;
+function ensureVersions(){
+  if(versionsLoading)return;
+  versionsLoading=true;
+  store().history().then(list=>{versions=list;},error=>{versions=[];if(section==='history')note(error.message,true);})
+    .finally(()=>{versionsLoading=false;if(section==='history'||section==='home')render();});
+}
 function history(){
   if(!versions){
-    store().history().then(list=>{versions=list;if(section==='history')render();},error=>{versions=[];note(error.message,true);if(section==='history')render();});
+    ensureVersions();
     return '<p class="note">변경 기록을 불러오는 중입니다.</p>';
   }
   const format=date=>date?new Date(date).toLocaleString('ko-KR',{dateStyle:'medium',timeStyle:'short'}):'';
@@ -217,14 +262,14 @@ function history(){
 
 function galleries(){return '<div id="gallery-root"></div>';}
 function wardrobe(){return '<div id="wardrobe-root"></div>';}
-const renderers={photos,projects,categories,packages,wardrobe,site,seo,design,events,galleries,history};
+const renderers={home,photos,projects,categories,packages,wardrobe,site,seo,design,events,galleries,history};
 
 function scheduleContext(){
   return {store,note,readCalendar,secret:adminSecret,legacyEvents:()=>state.events,
-    setPublicEvents:list=>{state.events=list;mark();}};
+    setPublicEvents:list=>{state.events=list;mark('events');},loaded:()=>{if(section==='home')render();}};
 }
 function render(focus){
-  tabs.innerHTML=groups.map(([group,ids])=>`<p class="nav-group">${group}</p>`+ids.map(id=>`<button type="button" data-panel="${id}" aria-pressed="${section===id}">${icons[id]}<span>${sections[id]}</span></button>`).join('')).join('');
+  tabs.innerHTML=groups.map(([group,ids])=>(group?`<p class="nav-group">${group}</p>`:'')+ids.map(id=>`<button type="button" data-panel="${id}" aria-pressed="${section===id}" class="${changed.has(id)?'has-change':''}">${icons[id]}<span>${sections[id]}</span></button>`).join('')).join('');
   title.textContent=sections[section];
   const hidden=list=>list.filter(item=>item.hidden).length;
   meta.textContent=section==='photos'?`전체 ${state.photos.length}장`+(hidden(state.photos)?` · 숨김 ${hidden(state.photos)}장`:'')
@@ -295,6 +340,7 @@ fields.addEventListener('click',event=>{
   if(action==='remove')return remove(path,index);
   if(action==='edit-photo'){openPhoto=openPhoto===item.id?'':item.id;return render();}
   if(action==='edit-project'){projectId=item.id;openPhoto='';picked.clear();return render('[data-field="project.title"]');}
+  if(action==='goto'){section=target.dataset.to;openPhoto='';picked.clear();render();scrollTo(0,0);return;}
   if(action==='copy-link'){navigator.clipboard?.writeText(target.dataset.copy).then(()=>note('링크를 복사했습니다.'),()=>note(target.dataset.copy));return;}
   if(action==='reload-history'){versions=undefined;return render();}
   if(action==='load-version')return loadVersion(target.closest('[data-version]').dataset.version);
@@ -519,6 +565,7 @@ function syncPreview(){
   const base=section==='wardrobe'?'/costume/?preview=1':section==='projects'&&projectId?'/?preview=1&series='+encodeURIComponent(projectId):'/?preview=1';
   const target=base+'&fresh='+previewStamp;
   if(target!==previewPath){frame.src=target;previewPath=target;}
+  else updatePreview();
 }
 /* The preview renders the real site at phone or desktop width and scales it to fit the panel. */
 function fitPreview(){
@@ -548,13 +595,16 @@ form.addEventListener('submit',async event=>{
   try {
     const more=[...await wardrobeChanges(),...await scheduleChanges()];
     const response=await publishArchive(state,version,(done,total)=>note(`GitHub에 저장하고 있습니다. 파일 ${done+1} / ${total}`),more);
-    wardrobeSaved();scheduleSaved();
+    wardrobeSaved();scheduleSaved();changed.clear();tabs.querySelectorAll('.has-change').forEach(b=>b.classList.remove('has-change'));
     versions=undefined;
     version=response.version;
     dirty=false;
     note('GitHub에 저장했습니다. 배포가 끝나면 홈페이지에서 확인할 수 있습니다.' + (response.warning ? ' ' + response.warning : ''),Boolean(response.warning));
   }catch(error){note(error.message,true);}
   finally{lock(false);}
+});
+document.addEventListener('keydown',event=>{
+  if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='s'){event.preventDefault();if(dirty&&!busy&&!workspace.hidden)form.requestSubmit();}
 });
 window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
 bindLogin(latest => {
