@@ -11,6 +11,7 @@ const iso = date => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(dat
 const rid = () => crypto.randomUUID();
 
 let ctx, root, events, key, raw, record, dirty = false, status = 'idle', month = new Date(), form = null, loading;
+let press = null, drag = null, holdTimer = 0, flipTimer = 0, swallowClick = false, listening = false;
 
 export const scheduleDirty = () => dirty;
 export const scheduleCount = () => events?.length ?? null;
@@ -57,6 +58,19 @@ export function mountSchedule(element, context) {
   root = element;
   root.onclick = onClick;
   root.onchange = onChange;
+  root.onpointerdown = event => {
+    if (event.button !== 0 || event.pointerType === 'touch') return;
+    const chip = event.target.closest('.cal-chip');
+    if (chip) press = {id:chip.dataset.id, x:event.clientX, y:event.clientY, chip};
+  };
+  root.addEventListener('touchstart', event => {
+    const chip = event.target.closest('.cal-chip');
+    if (!chip || event.touches.length !== 1) return;
+    const touch = event.touches[0];
+    press = {id:chip.dataset.id, x:touch.clientX, y:touch.clientY, chip};
+    holdTimer = setTimeout(() => { if (press) beginDrag(press.x, press.y); }, 260);
+  }, {passive:true});
+  listenOnce();
   root.onkeydown = event => {
     if (event.key === 'Enter' && event.target.id === 's-password') {event.preventDefault(); tryPassword();}
   };
@@ -134,6 +148,7 @@ async function tryPassword() {
 }
 
 function onClick(event) {
+  if (swallowClick) return;
   const target = event.target.closest('[data-s]');
   if (!target) return;
   const action = target.dataset.s;
@@ -203,4 +218,87 @@ export async function scheduleChanges() {
 
 export function scheduleSaved() {
   dirty = false;
+}
+
+/* Drag an event onto another day (mouse: press and move; touch: press and hold, then move).
+   Hovering the ← / → buttons while dragging turns the month. */
+function beginDrag(x, y) {
+  const chip = root.querySelector(`.cal-chip[data-id="${CSS.escape(press.id)}"]`) || press.chip;
+  const box = chip.getBoundingClientRect();
+  const ghost = chip.cloneNode(true);
+  ghost.classList.add('cal-ghost');
+  Object.assign(ghost.style, {width:box.width + 'px', left:box.left + 'px', top:box.top + 'px'});
+  document.body.append(ghost);
+  chip.classList.add('is-dragging');
+  document.body.classList.add('is-sorting');
+  drag = {id:press.id, ghost, dx:x - box.left, dy:y - box.top, over:null};
+  navigator.vibrate?.(8);
+}
+
+function dragTo(x, y) {
+  drag.ghost.style.left = x - drag.dx + 'px';
+  drag.ghost.style.top = y - drag.dy + 'px';
+  const under = document.elementFromPoint(x, y);
+  const cell = under?.closest('.cal-cell[data-date]');
+  if (cell !== drag.over) {
+    drag.over?.classList.remove('is-drop');
+    cell?.classList.add('is-drop');
+    drag.over = cell || null;
+  }
+  const flip = under?.closest('[data-s="prev"],[data-s="next"]');
+  if (flip && !flipTimer) {
+    flipTimer = setTimeout(() => {
+      flipTimer = 0;
+      if (!drag) return;
+      month = new Date(month.getFullYear(), month.getMonth() + (flip.dataset.s === 'prev' ? -1 : 1), 1);
+      drag.over = null;
+      draw();
+      root.querySelector(`.cal-chip[data-id="${CSS.escape(drag.id)}"]`)?.classList.add('is-dragging');
+    }, 550);
+  } else if (!flip && flipTimer) {
+    clearTimeout(flipTimer);
+    flipTimer = 0;
+  }
+}
+
+function endDrag(cancelled) {
+  clearTimeout(holdTimer);
+  press = null;
+  if (!drag) return;
+  clearTimeout(flipTimer);
+  flipTimer = 0;
+  const {id, ghost, over} = drag;
+  drag = null;
+  ghost.remove();
+  document.body.classList.remove('is-sorting');
+  swallowClick = true;
+  setTimeout(() => { swallowClick = false; }, 0);
+  const item = events.find(entry => entry.id === id);
+  if (!cancelled && item && over && over.dataset.date !== item.date) {
+    const from = item.date;
+    item.date = over.dataset.date;
+    if (form?.id === id) form.date = item.date;
+    changed();
+    ctx.note(`${item.title || '일정'}: ${from.slice(5).replace('-', '.')} → ${item.date.slice(5).replace('-', '.')}로 옮겼습니다. 홈페이지에 반영하면 저장됩니다.`);
+  }
+  draw();
+}
+
+function listenOnce() {
+  if (listening) return;
+  listening = true;
+  addEventListener('pointermove', event => {
+    if (event.pointerType === 'touch') return;
+    if (press && !drag && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 6) beginDrag(event.clientX, event.clientY);
+    if (drag) { event.preventDefault(); dragTo(event.clientX, event.clientY); }
+  });
+  addEventListener('pointerup', event => { if (event.pointerType !== 'touch') endDrag(false); });
+  addEventListener('touchmove', event => {
+    const touch = event.touches[0];
+    if (press && !drag && Math.hypot(touch.clientX - press.x, touch.clientY - press.y) > 10) { clearTimeout(holdTimer); press = null; }
+    if (drag) { event.preventDefault(); dragTo(touch.clientX, touch.clientY); }
+  }, {passive:false});
+  addEventListener('touchend', () => endDrag(false));
+  addEventListener('touchcancel', () => endDrag(true));
+  addEventListener('keydown', event => { if (drag && event.key === 'Escape') endDrag(true); });
 }
