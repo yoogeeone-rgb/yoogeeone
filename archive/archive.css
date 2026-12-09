@@ -136,3 +136,4 @@ html:has(dialog[open]){overflow:hidden}
 .photo-grid[data-layout="masonry"]{columns:auto;display:flex;align-items:flex-start;gap:var(--gap)}
 .masonry-col{flex:1 1 0;min-width:0}
 .contact .calendar-note{font:400 calc(11px * var(--meta-scale)) var(--meta-font);color:var(--caption);margin-top:10px}
+.contact.preview-open{position:fixed;inset:0;margin:auto;z-index:20;box-shadow:0 0 0 100vmax color-mix(in srgb,var(--background) 86%,transparent)}

@@ -1,7 +1,7 @@
 import {githubStore} from './github-store.js';
 import {hasCredentials,rememberCredentials,unlockCredentials,resetCredentials} from './admin-vault.js';
 import {readDraft,writeDraft} from './admin-drafts.js';
-import {publicState,stateIssue,normalize} from './model.js?v=12';
+import {publicState,stateIssue,normalize} from './model.js?v=13';
 import {seoFiles} from './seo.js';
 
 const signIn = document.querySelector('#sign-in');

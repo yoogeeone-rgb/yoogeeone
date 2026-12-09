@@ -1,4 +1,4 @@
-import {applyTheme,normalize,arrange} from './model.js?v=12';
+import {applyTheme,normalize,arrange} from './model.js?v=13';
 import {seriesPath} from './seo.js';
 
 const archive = document.querySelector('#portfolio');
@@ -338,7 +338,12 @@ function paint(data) {
   startAnalytics();
 }
 if(previewMode)window.addEventListener('message',event=>{
-  if(event.origin===location.origin&&event.source===window.parent&&event.data?.kind==='yoogeeone-archive-preview')paint(event.data.state);
+  if(event.origin!==location.origin||event.source!==window.parent||event.data?.kind!=='yoogeeone-archive-preview')return;
+  paint(event.data.state);
+  // The admin shows the Contact window while editing contact details, packages, schedule or the inquiry form.
+  // It opens without taking focus, so typing in the admin is never interrupted.
+  if(event.data.view==='contact'){renderContact();if(!contact.open){contact.setAttribute('open','');contact.classList.add('preview-open');}}
+  else if(contact.classList.contains('preview-open')){contact.removeAttribute('open');contact.classList.remove('preview-open');}
 });
 
 async function loadArchive() {
