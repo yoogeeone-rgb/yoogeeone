@@ -1,6 +1,6 @@
 // Shows one shoot type at a time (from the address #business, #actor …) and enlarges reference photos.
 // In the admin's live preview, the page re-renders from draft data sent by the admin.
-import {renderWardrobe} from './wardrobe-render.js';
+import {renderWardrobe} from './wardrobe-render.js?v=3';
 
 const main = document.querySelector('main');
 

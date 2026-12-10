@@ -34,7 +34,7 @@ function look(item, n, photoUrl) {
     + `<div class="copy"><small>${esc(item.label)}</small><h3>${esc(item.name)}</h3><p>${esc(item.text)}</p>${item.photo ? credit(item) : ''}</div></article>`;
 }
 
-function category(cat, index, photoUrl) {
+function category(cat, index, photoUrl, unit) {
   let n = 0;
   const groups = cat.groups.map(group => {
     const cards = group.items.map(item => look(item, ++n, photoUrl)).join('');
@@ -47,7 +47,7 @@ function category(cat, index, photoUrl) {
     cat.tip ? `<div><h3>${esc(cat.tipTitle || '현장 팁')}</h3><p>${esc(cat.tip)}</p></div>` : '',
   ].join('');
   return `<section class="cat" id="${esc(cat.id)}" data-cat="${esc(cat.id)}"><header class="cat-head">`
-    + `<p class="cat-meta"><span>${pad(index)}</span><span>${esc(cat.en)}</span><span>${looksIn(cat)} looks</span></p>`
+    + `<p class="cat-meta"><span>${pad(index)}</span><span>${esc(cat.en)}</span><span>${looksIn(cat)} ${unit}</span></p>`
     + `<h2>${esc(cat.name)}</h2><p class="lead">${esc(cat.lead)}</p>${keys}</header>${groups}`
     + (notes ? `<div class="notes">${notes}</div>` : '') + '</section>';
 }
@@ -57,7 +57,7 @@ export function renderWardrobe(data, photoUrl = path => path) {
   const total = cats.reduce((sum, cat) => sum + looksIn(cat), 0);
   const filters = `<a href="#all" data-filter="all" aria-current="true">All <span>(${total})</span></a>`
     + cats.map(cat => `<a href="#${esc(cat.id)}" data-filter="${esc(cat.id)}">${esc(cat.name)} <span>(${looksIn(cat)})</span></a>`).join('');
-  const tiles = cats.map((cat, i) => `<a class="tile" href="#${esc(cat.id)}" data-filter="${esc(cat.id)}"><span>${pad(i + 1)} — ${esc(cat.en)}</span><b>${esc(cat.name)}</b><em>${looksIn(cat)} looks →</em></a>`).join('');
+  const tiles = cats.map((cat, i) => `<a class="tile" href="#${esc(cat.id)}" data-filter="${esc(cat.id)}"><span>${pad(i + 1)} — ${esc(cat.en)}</span><b>${esc(cat.name)}</b><em>${looksIn(cat)} ${esc(data.unit || 'looks')} →</em></a>`).join('');
   const common = data.common.map(c => `<li><b>${esc(c.title)}</b>${esc(c.text)}</li>`).join('');
   const commonTitle = esc(data.commonTitle || '모든 촬영 공통');
   return `\n<div class="meta-row"><span>${esc(data.kicker || 'Wardrobe Guide — Sunset Blvd. Studio')}</span><span>Seoul, KR</span>`
@@ -66,7 +66,7 @@ export function renderWardrobe(data, photoUrl = path => path) {
     + `<nav class="filters" aria-label="촬영 종류">${filters}</nav>\n`
     + `<div class="overview" data-cat="all">\n<div class="tiles">${tiles}</div>\n`
     + `<section class="common"><h2>${commonTitle}</h2><ol>${common}</ol></section>\n</div>\n`
-    + cats.map((cat, i) => category(cat, i + 1, photoUrl)).join('')
+    + cats.map((cat, i) => category(cat, i + 1, photoUrl, esc(data.unit || 'looks'))).join('')
     + `\n<aside class="common common-foot"><h2>${commonTitle}</h2><ol>${common}</ol></aside>\n`;
 }
 

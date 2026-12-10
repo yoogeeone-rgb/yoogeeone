@@ -1,6 +1,6 @@
 /* Admin editor for guide pages built from a JSON file: the wardrobe guide (/costume)
    and the pose ideas (/poses). On publish the page is rebuilt from the data. */
-import {buildPage, wardrobeIssue} from '/costume/wardrobe-render.js';
+import {buildPage, wardrobeIssue} from '/costume/wardrobe-render.js?v=3';
 import {prepareLook} from './image-tools.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
