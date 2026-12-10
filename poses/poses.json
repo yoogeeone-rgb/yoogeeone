@@ -1,0 +1,668 @@
+{
+ "version": 1,
+ "title": "Poses",
+ "kicker": "Pose Ideas — Sunset Blvd. Studio",
+ "unit": "poses",
+ "note": "촬영 전 포즈 미리 보기",
+ "intro": "촬영할 때 따라 하기 좋은 포즈를 촬영 종류별로 모았어요. 자세를 외울 필요는 없어요. 마음에 드는 분위기를 골라 오시면 현장에서 하나씩 같이 맞춰 드릴게요.",
+ "commonTitle": "모든 포즈의 기본",
+ "common": [
+  {
+   "title": "체중은 한쪽 다리에",
+   "text": "양발에 똑같이 서면 몸이 굳어 보여요. 뒷다리에 체중을 싣고 앞무릎을 살짝 풀어 주세요."
+  },
+  {
+   "title": "턱은 앞으로, 살짝 아래로",
+   "text": "턱을 귀 쪽으로 당기듯 앞으로 내밀면 턱선이 또렷해지고 목이 길어 보여요."
+  },
+  {
+   "title": "몸은 비스듬히, 얼굴은 카메라로",
+   "text": "어깨를 카메라에서 30~45도 돌리면 몸이 슬림해 보이고 얼굴은 자연스럽게 정면을 향해요."
+  },
+  {
+   "title": "손은 쉬게, 힘은 빼고",
+   "text": "손등보다 손 옆선이 보이게, 손가락은 붙이지 말고 살짝 벌려 가볍게 닿기만 해요."
+  },
+  {
+   "title": "팔과 몸 사이에 틈",
+   "text": "팔이 몸에 붙으면 상체가 넓어 보여요. 허리 옆에 작은 틈을 두면 라인이 살아나요."
+  },
+  {
+   "title": "움직이며 찍기",
+   "text": "한 자세로 굳기보다 천천히 걷거나 자세를 바꾸는 중에 찍으면 표정과 몸이 훨씬 자연스러워요."
+  }
+ ],
+ "categories": [
+  {
+   "id": "profile",
+   "en": "Portrait",
+   "name": "프로필 · 상반신",
+   "lead": "얼굴과 어깨가 주인공인 컷이에요. 작은 각도 차이가 인상을 크게 바꾸니 하나씩 천천히 맞춰 봐요.",
+   "keys": [
+    {
+     "label": "정면",
+     "text": "어깨는 비스듬히, 얼굴은 렌즈로"
+    },
+    {
+     "label": "턱",
+     "text": "앞으로 살짝 내밀고 아래로"
+    },
+    {
+     "label": "눈",
+     "text": "아랫눈꺼풀에 살짝 힘"
+    }
+   ],
+   "groups": [
+    {
+     "title": "",
+     "desc": "",
+     "items": [
+      {
+       "id": "profile-01",
+       "name": "살짝 비스듬히, 부드러운 미소",
+       "label": "기본 헤드샷",
+       "text": "어깨를 카메라에서 살짝 돌리고 얼굴만 정면으로. 입꼬리만 올리기보다 숨을 내쉬며 눈가까지 같이 웃어요.",
+       "colors": [
+        "#e6e3dc",
+        "#c9c6bf"
+       ],
+       "photo": "/poses/photos/profile-01.webp",
+       "focus": "50% 30%",
+       "credit": {
+        "text": "Richard's Photography San Antonio",
+        "url": "https://www.flickr.com/photos/7587144@N04/38251159285",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "note": ""
+       }
+      },
+      {
+       "id": "profile-02",
+       "name": "고개 살짝 숙이고 정면 응시",
+       "label": "흑백 무드",
+       "text": "고개를 아주 조금 숙이고 렌즈를 똑바로 보면 눈빛이 깊어져요. 입은 다물되 힘을 빼고, 턱은 앞으로.",
+       "colors": [
+        "#e6e3dc",
+        "#c9c6bf"
+       ],
+       "photo": "/poses/photos/profile-02.webp",
+       "focus": "50% 35%",
+       "credit": {
+        "text": "alvaroarriagada.com",
+        "url": "https://www.flickr.com/photos/99054656@N00/123040022",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "note": ""
+       }
+      },
+      {
+       "id": "profile-03",
+       "name": "정면 대칭, 차분한 표정",
+       "label": "배우·아티스트",
+       "text": "어깨와 얼굴을 모두 정면에 둔 단단한 구도예요. 미간의 힘을 풀고 렌즈 너머 먼 곳을 보듯 시선을 두면 무겁지 않아요.",
+       "colors": [
+        "#e6e3dc",
+        "#c9c6bf"
+       ],
+       "photo": "/poses/photos/profile-03.webp",
+       "focus": "50% 35%",
+       "credit": {
+        "text": "Carlos Luna",
+        "url": "https://www.flickr.com/photos/31991771@N00/3157795120",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "note": ""
+       }
+      },
+      {
+       "id": "profile-04",
+       "name": "턱 내밀고 눈매 살리기",
+       "label": "배우 프로필",
+       "text": "턱을 앞으로 내밀었다가 살짝 내리면 턱선이 선명해져요. 아랫눈꺼풀에 아주 조금 힘을 주면 눈빛이 또렷해집니다.",
+       "colors": [
+        "#e6e3dc",
+        "#c9c6bf"
+       ],
+       "photo": "/poses/photos/profile-04.webp",
+       "focus": "50% 30%",
+       "credit": {
+        "text": "Flavio~",
+        "url": "https://www.flickr.com/photos/37873897@N06/8049573593",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "note": ""
+       }
+      }
+     ]
+    }
+   ],
+   "avoid": [
+    "턱을 뒤로 당겨 이중 턱이 생기는 자세",
+    "어깨를 카메라와 정면으로 각지게",
+    "눈을 크게 뜨려고 힘주기"
+   ],
+   "tipTitle": "현장 팁",
+   "tip": "표정이 굳으면 촬영 사이에 크게 숨을 내쉬고 어깨를 털어 주세요. 그 직후가 가장 자연스러워요."
+  },
+  {
+   "id": "business",
+   "en": "Business",
+   "name": "비즈니스",
+   "lead": "신뢰감이 먼저 보이도록 자세는 단정하게, 표정은 편하게. 팔짱과 기대기만 잘 써도 컷이 다양해져요.",
+   "keys": [
+    {
+     "label": "팔짱",
+     "text": "가볍게, 손끝이 보이게"
+    },
+    {
+     "label": "각도",
+     "text": "몸 45도, 얼굴 정면"
+    },
+    {
+     "label": "두 버전",
+     "text": "진지한 컷 + 웃는 컷"
+    }
+   ],
+   "groups": [
+    {
+     "title": "",
+     "desc": "",
+     "items": [
+      {
+       "id": "business-01",
+       "name": "팔짱 + 몸 비스듬히",
+       "label": "자신감",
+       "text": "팔짱은 가볍게 끼고 손끝이 팔 위로 보이게 해요. 몸은 45도 돌리고 얼굴만 카메라로 오면 딱딱해 보이지 않아요.",
+       "colors": [
+        "#e6e3dc",
+        "#c9c6bf"
+       ],
+       "photo": "/poses/photos/business-01.webp",
+       "focus": "50% 25%",
+       "credit": {
+        "text": "citirecruitment",
+        "url": "https://www.flickr.com/photos/125303894@N06/14387365942",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "note": ""
+       }
+      },
+      {
+       "id": "business-02",
+       "name": "팔짱 + 고개 기울이기",
+       "label": "친근함",
+       "text": "같은 팔짱이라도 고개를 한쪽으로 살짝 기울이고 웃으면 상담·교육처럼 부드러운 인상이 필요한 분께 잘 맞아요.",
+       "colors": [
+        "#e6e3dc",
+        "#c9c6bf"
+       ],
+       "photo": "/poses/photos/business-02.webp",
+       "focus": "50% 25%",
+       "credit": {
+        "text": "citirecruitment",
+        "url": "https://www.flickr.com/photos/125303894@N06/14365668676",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "note": ""
+       }
+      },
+      {
+       "id": "business-03",
+       "name": "정장 헤드샷, 활짝 웃기",
+       "label": "링크드인·명함",
+       "text": "재킷 단추를 잠가 어깨선을 반듯하게 하고 턱은 살짝 앞으로. 활짝 웃을 땐 이가 보여도 좋아요.",
+       "colors": [
+        "#e6e3dc",
+        "#c9c6bf"
+       ],
+       "photo": "/poses/photos/business-03.webp",
+       "focus": "50% 30%",
+       "credit": {
+        "text": "Richard's Photography San Antonio",
+        "url": "https://www.flickr.com/photos/7587144@N04/38300006385",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "note": ""
+       }
+      },
+      {
+       "id": "business-04",
+       "name": "팔짱 끼고 다리 교차",
+       "label": "전신·야외",
+       "text": "체중을 한쪽 다리에 두고 다른 발을 앞으로 교차하면 서 있는 전신 컷에도 리듬이 생겨요.",
+       "colors": [
+        "#e6e3dc",
+        "#c9c6bf"
+       ],
+       "photo": "/poses/photos/business-04.webp",
+       "focus": "50% 40%",
+       "credit": {
+        "text": "zenjazzygeek",
+        "url": "https://www.flickr.com/photos/26785631@N00/14712617802",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "note": ""
+       }
+      },
+      {
+       "id": "business-05",
+       "name": "벽에 어깨 기대기",
+       "label": "크리에이티브",
+       "text": "벽이나 유리창에 한쪽 어깨를 기대고 고개를 벽 쪽으로 살짝 기울여요. 편안하지만 자신감 있는 인상이에요.",
+       "colors": [
+        "#e6e3dc",
+        "#c9c6bf"
+       ],
+       "photo": "/poses/photos/business-05.webp",
+       "focus": "50% 30%",
+       "credit": {
+        "text": "michaelk.sutton",
+        "url": "https://www.flickr.com/photos/8045017@N04/4118143083",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "note": ""
+       }
+      }
+     ]
+    }
+   ],
+   "avoid": [
+    "주머니에 손을 깊게 넣어 팔이 굳는 자세",
+    "팔짱을 세게 껴서 어깨가 올라가는 자세",
+    "책상에 두 팔을 짚고 몸을 숙이기"
+   ],
+   "tipTitle": "현장 팁",
+   "tip": "팔짱 컷과 팔을 푼 컷을 함께 찍어 두면 홈페이지·명함·강연 포스터 등 쓰임새에 맞춰 고를 수 있어요."
+  },
+  {
+   "id": "body",
+   "en": "Full Body & Seated",
+   "name": "전신 · 앉은 자세",
+   "lead": "전신은 발끝까지, 앉은 자세는 다리 방향이 사진의 분위기를 정해요. 의자 하나로도 여러 컷이 나와요.",
+   "keys": [
+    {
+     "label": "발",
+     "text": "한 발 반 발짝 앞으로"
+    },
+    {
+     "label": "의자",
+     "text": "깊게 말고 걸터앉기"
+    },
+    {
+     "label": "다리",
+     "text": "카메라와 비스듬히"
+    }
+   ],
+   "groups": [
+    {
+     "title": "",
+     "desc": "",
+     "items": [
+      {
+       "id": "body-01",
+       "name": "양발 엇갈려 편하게 서기",
+       "label": "전신 기본",
+       "text": "양발을 일자로 두지 말고 한 발을 반 발짝 앞으로. 팔은 몸에서 살짝 떨어뜨리고 손끝 힘을 빼요.",
+       "colors": [
+        "#e6e3dc",
+        "#c9c6bf"
+       ],
+       "photo": "/poses/photos/body-01.webp",
+       "focus": "50% 40%",
+       "credit": {
+        "text": "SodanieChea",
+        "url": "https://www.flickr.com/photos/41942551@N02/6987029978",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "note": ""
+       }
+      },
+      {
+       "id": "body-02",
+       "name": "스툴에 한쪽 무릎 올리기",
+       "label": "앉은 자세",
+       "text": "높은 의자에 앉아 한쪽 발을 발판에 올리고 무릎 위로 팔을 걸쳐요. 다리가 길어 보이고 캐주얼한 분위기가 나요.",
+       "colors": [
+        "#e6e3dc",
+        "#c9c6bf"
+       ],
+       "photo": "/poses/photos/body-02.webp",
+       "focus": "50% 40%",
+       "credit": {
+        "text": "Evil Erin",
+        "url": "https://www.flickr.com/photos/29333334@N06/3386145358",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "note": ""
+       }
+      },
+      {
+       "id": "body-03",
+       "name": "걸터앉아 몸을 앞으로",
+       "label": "라이프스타일",
+       "text": "의자 끝에 걸터앉아 팔꿈치를 무릎에 두고 상체를 앞으로 기울여요. 시선을 옆으로 돌리면 화보 같은 컷이 돼요.",
+       "colors": [
+        "#e6e3dc",
+        "#c9c6bf"
+       ],
+       "photo": "/poses/photos/body-03.webp",
+       "focus": "50% 40%",
+       "credit": {
+        "text": "Tradlands",
+        "url": "https://www.flickr.com/photos/87743767@N07/16670441988",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "note": ""
+       }
+      },
+      {
+       "id": "body-04",
+       "name": "소파에 엇갈려 앉기 (2인)",
+       "label": "친구·자매",
+       "text": "둘이 소파 양 끝에 앉아 서로 반대쪽을 보거나 어깨 너머로 바라보면 장난스러운 이야기가 생겨요.",
+       "colors": [
+        "#e6e3dc",
+        "#c9c6bf"
+       ],
+       "photo": "/poses/photos/body-04.webp",
+       "focus": "50% 40%",
+       "credit": {
+        "text": "thephotographymuse",
+        "url": "https://www.flickr.com/photos/33252645@N00/2935335416",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "note": ""
+       }
+      }
+     ]
+    }
+   ],
+   "avoid": [
+    "의자에 등을 깊게 기대 몸이 묻히는 자세",
+    "무릎을 카메라 정면으로 향하기",
+    "양발을 나란히 모으고 서기"
+   ],
+   "tipTitle": "현장 팁",
+   "tip": "앉은 컷은 카메라 높이를 허리 정도로 낮추면 다리가 길어 보여요. 촬영 때 의자 높이를 함께 바꿔 볼게요."
+  },
+  {
+   "id": "couple",
+   "en": "Couples",
+   "name": "커플",
+   "lead": "두 사람 사이의 거리와 손끝이 분위기를 만들어요. 포즈보다 서로를 보고 웃는 순간이 가장 좋은 컷이 돼요.",
+   "keys": [
+    {
+     "label": "거리",
+     "text": "생각보다 더 가까이"
+    },
+    {
+     "label": "손",
+     "text": "허리·등·손에 가볍게"
+    },
+    {
+     "label": "시선",
+     "text": "서로 보기 ↔ 카메라 보기"
+    }
+   ],
+   "groups": [
+    {
+     "title": "",
+     "desc": "",
+     "items": [
+      {
+       "id": "couple-01",
+       "name": "코끝·이마 맞대기",
+       "label": "가까운 거리",
+       "text": "이마나 코끝이 닿을 듯 말 듯 가까이 다가가요. 눈을 감거나 서로 보며 웃으면 자연스러운 표정이 나와요.",
+       "colors": [
+        "#e6e3dc",
+        "#c9c6bf"
+       ],
+       "photo": "/poses/photos/couple-01.webp",
+       "focus": "50% 40%",
+       "credit": {
+        "text": "Tela Chhe",
+        "url": "https://www.flickr.com/photos/21042103@N03/4642200040",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "note": ""
+       }
+      },
+      {
+       "id": "couple-02",
+       "name": "볼 맞대고 카메라 보기",
+       "label": "밝은 기념 사진",
+       "text": "키가 큰 사람이 몸을 살짝 낮춰 볼을 맞대요. 둘 다 카메라를 보며 웃으면 가장 기본이 되는 컷이에요.",
+       "colors": [
+        "#e6e3dc",
+        "#c9c6bf"
+       ],
+       "photo": "/poses/photos/couple-02.webp",
+       "focus": "50% 30%",
+       "credit": {
+        "text": "makelessnoise",
+        "url": "https://www.flickr.com/photos/13447091@N00/171086203",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "note": ""
+       }
+      },
+      {
+       "id": "couple-03",
+       "name": "마주 보고 서기 (실루엣)",
+       "label": "역광",
+       "text": "밝은 창 앞에서 서로 마주 보고 손을 허리에 둬요. 몸 라인이 보이니 두 사람 옆선이 겹치지 않게 간격을 둬요.",
+       "colors": [
+        "#e6e3dc",
+        "#c9c6bf"
+       ],
+       "photo": "/poses/photos/couple-03.webp",
+       "focus": "50% 50%",
+       "credit": {
+        "text": "Katie Tegtmeyer",
+        "url": "https://www.flickr.com/photos/44538772@N00/6173768529",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "note": ""
+       }
+      },
+      {
+       "id": "couple-04",
+       "name": "벽에 기대 안기",
+       "label": "웨딩·스냅",
+       "text": "한 사람이 벽에 기대고 다른 사람이 가까이 다가가요. 손은 상대의 허리나 등에 가볍게 올려요.",
+       "colors": [
+        "#e6e3dc",
+        "#c9c6bf"
+       ],
+       "photo": "/poses/photos/couple-04.webp",
+       "focus": "50% 35%",
+       "credit": {
+        "text": "Katsunojiri",
+        "url": "https://www.flickr.com/photos/79992579@N07/8471361523",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "note": ""
+       }
+      },
+      {
+       "id": "couple-05",
+       "name": "어깨에 기대기",
+       "label": "편안한 분위기",
+       "text": "한 사람이 상대 어깨에 머리를 기대고, 다른 사람은 이마에 입을 맞추거나 고개를 기울여요.",
+       "colors": [
+        "#e6e3dc",
+        "#c9c6bf"
+       ],
+       "photo": "/poses/photos/couple-05.webp",
+       "focus": "50% 45%",
+       "credit": {
+        "text": "ChrisGampat",
+        "url": "https://www.flickr.com/photos/28581186@N02/5339009539",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "note": ""
+       }
+      },
+      {
+       "id": "couple-06",
+       "name": "나란히 풍경 바라보기",
+       "label": "뒷모습",
+       "text": "손을 잡고 같은 곳을 바라보는 뒷모습이에요. 얼굴이 나오는 게 부담스러운 분께 추천해요.",
+       "colors": [
+        "#e6e3dc",
+        "#c9c6bf"
+       ],
+       "photo": "/poses/photos/couple-06.webp",
+       "focus": "50% 50%",
+       "credit": {
+        "text": "holl7510",
+        "url": "https://www.flickr.com/photos/83035350@N06/10244700495",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "note": ""
+       }
+      },
+      {
+       "id": "couple-07",
+       "name": "손잡고 카메라 쪽으로 걷기",
+       "label": "움직임",
+       "text": "손을 잡고 천천히 걸어오며 서로 보고 웃어요. 발걸음을 맞추지 말고 편하게 걸어요.",
+       "colors": [
+        "#e6e3dc",
+        "#c9c6bf"
+       ],
+       "photo": "/poses/photos/couple-07.webp",
+       "focus": "50% 50%",
+       "credit": {
+        "text": "liss j",
+        "url": "https://www.flickr.com/photos/81909871@N08/8134182065",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "note": ""
+       }
+      }
+     ]
+    }
+   ],
+   "avoid": [
+    "어색하게 일렬로 나란히 서기",
+    "팔에 힘을 줘 꽉 끌어안기",
+    "두 사람 모두 계속 카메라만 보기"
+   ],
+   "tipTitle": "현장 팁",
+   "tip": "\"서로 귓속말하기\", \"상대 웃기기\" 같은 작은 미션을 드리면 표정이 금방 풀려요. 현장에서 같이 해 봐요."
+  },
+  {
+   "id": "sports",
+   "en": "Sports",
+   "name": "스포츠",
+   "lead": "종목의 동작을 멈춘 순간이나, 경기 전후의 표정이 가장 강한 컷이 돼요.",
+   "keys": [
+    {
+     "label": "동작",
+     "text": "가장 크게 뻗은 순간"
+    },
+    {
+     "label": "표정",
+     "text": "턱 당기고 눈은 위로"
+    },
+    {
+     "label": "장비",
+     "text": "종목이 보이게"
+    }
+   ],
+   "groups": [
+    {
+     "title": "",
+     "desc": "",
+     "items": [
+      {
+       "id": "sports-01",
+       "name": "가드 올리고 노려보기",
+       "label": "격투기",
+       "text": "턱을 당기고 글러브를 얼굴 높이로 올려요. 눈을 치켜뜨듯 렌즈를 보면 긴장감이 살아요.",
+       "colors": [
+        "#e6e3dc",
+        "#c9c6bf"
+       ],
+       "photo": "/poses/photos/sports-01.webp",
+       "focus": "50% 30%",
+       "credit": {
+        "text": "West Point - The U.S. Military Academy",
+        "url": "https://www.flickr.com/photos/25333247@N02/5579712708",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "note": ""
+       }
+      },
+      {
+       "id": "sports-02",
+       "name": "고개 숙이고 걸어 나오기",
+       "label": "움직임",
+       "text": "글러브를 낀 채 고개를 숙이고 걸어 나오는 순간이에요. 결의가 느껴지는 다큐멘터리 같은 컷이 돼요.",
+       "colors": [
+        "#e6e3dc",
+        "#c9c6bf"
+       ],
+       "photo": "/poses/photos/sports-02.webp",
+       "focus": "50% 30%",
+       "credit": {
+        "text": "West Point - The U.S. Military Academy",
+        "url": "https://www.flickr.com/photos/25333247@N02/5579117793",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "note": ""
+       }
+      },
+      {
+       "id": "sports-03",
+       "name": "스트레칭 동작에서 멈추기",
+       "label": "요가·필라테스",
+       "text": "가장 길게 늘어난 순간에서 2~3초 멈춰요. 손끝과 발끝까지 뻗어야 라인이 살아나요.",
+       "colors": [
+        "#e6e3dc",
+        "#c9c6bf"
+       ],
+       "photo": "/poses/photos/sports-03.webp",
+       "focus": "50% 35%",
+       "credit": {
+        "text": "Robert Bejil Productions",
+        "url": "https://www.flickr.com/photos/28618109@N05/6449976919",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "note": ""
+       }
+      },
+      {
+       "id": "sports-04",
+       "name": "달리는 실루엣",
+       "label": "러닝",
+       "text": "하늘이 밝을 때 역광으로 달려요. 팔다리가 가장 크게 벌어진 순간을 연속으로 찍어 골라요.",
+       "colors": [
+        "#e6e3dc",
+        "#c9c6bf"
+       ],
+       "photo": "/poses/photos/sports-04.webp",
+       "focus": "50% 50%",
+       "credit": {
+        "text": "Capture The Uncapturable",
+        "url": "https://www.flickr.com/photos/44612398@N04/14048634112",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "note": ""
+       }
+      }
+     ]
+    }
+   ],
+   "avoid": [
+    "동작 중간의 애매한 순간에 멈추기",
+    "장비를 몸 뒤로 숨기기",
+    "땀 닦은 흔적·정리 안 된 웨어"
+   ],
+   "tipTitle": "현장 팁",
+   "tip": "동작 컷은 연속 촬영으로 찍고, 마음에 드는 순간을 같이 골라요. 몸을 미리 풀면 혈색과 근육 결이 더 살아나요."
+  }
+ ]
+}

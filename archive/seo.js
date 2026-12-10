@@ -16,7 +16,7 @@ export function postalAddress(address) {
 }
 
 /* Other public pages, listed by their canonical address. */
-const otherPages = ['/profile', '/sports.html', '/pilates/', '/costume/'];
+const otherPages = ['/profile', '/sports.html', '/pilates/', '/costume/', '/poses/'];
 
 export const seriesPath = id => '/series/' + encodeURIComponent(id) + '/';
 

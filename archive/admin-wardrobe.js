@@ -1,18 +1,18 @@
-/* Admin editor for the wardrobe guide (/costume). Edits costume/wardrobe.json;
-   on publish the page costume/index.html is rebuilt from it. */
-import {buildPage, wardrobeIssue} from '/costume/wardrobe-render.js';
+/* Admin editor for guide pages built from a JSON file: the wardrobe guide (/costume)
+   and the pose ideas (/poses). On publish the page is rebuilt from the data. */
+import {buildPage, wardrobeIssue} from '/costume/wardrobe-render.js?v=3';
 import {prepareLook} from './image-tools.js';
 
-const DATA = 'costume/wardrobe.json', PAGE = 'costume/index.html';
 const esc = value => String(value ?? '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
 const rid = () => crypto.randomUUID().slice(0, 8);
 const focusOptions = [['50% 20%','위쪽'],['50% 35%','조금 위'],['50% 50%','가운데'],['50% 70%','아래쪽']];
 
+export function createGuideEditor({data:DATA, page:PAGE, pageUrl:PAGE_URL, photoDir:PHOTO_DIR, name:NAME}) {
 let ctx, root, data, dirty = false, tab = 'common', open = '', loading;
 const pending = new Map(), urls = new Map();
 
-export const wardrobeDirty = () => dirty;
-export const wardrobeReady = () => Boolean(data);
+const wardrobeDirty = () => dirty;
+const wardrobeReady = () => Boolean(data);
 
 async function load() {
   loading ??= ctx.store().readText(DATA).then(text => {data = JSON.parse(text); if (tab === 'common' && data.categories[0]) tab = 0;},
@@ -20,7 +20,7 @@ async function load() {
   return loading;
 }
 
-export function mountWardrobe(element, context) {
+function mountWardrobe(element, context) {
   ctx = context;
   root = element;
   root.onclick = onClick;
@@ -40,7 +40,7 @@ const btn = (action, label, attrs = '') => `<button type="button" data-w="${acti
 function draw() {
   if (!root?.isConnected || !data) return;
   const tabs = data.categories.map((c, i) => `<button type="button" data-w="tab" data-i="${i}" aria-pressed="${tab === i}">${esc(c.name)} <span>${c.groups.reduce((s, g) => s + g.items.length, 0)}</span></button>`).join('');
-  root.innerHTML = `<p class="note">고친 내용은 오른쪽 미리보기에 바로 보이고, 홈페이지에 반영을 누르면 <a href="/costume/" target="_blank" rel="noopener">의상 가이드 페이지 ↗</a>에 저장됩니다.</p>
+  root.innerHTML = `<p class="note">고친 내용은 오른쪽 미리보기에 바로 보이고, 홈페이지에 반영을 누르면 <a href="${PAGE_URL}" target="_blank" rel="noopener">${esc(NAME)} 페이지 ↗</a>에 저장됩니다.</p>
     <div class="w-tabs">${btn('tab', '공통 안내', `data-i="common" aria-pressed="${tab === 'common'}"`)}${tabs}${btn('add-cat', '+ 카테고리')}</div>
     ${tab === 'common' ? common() : category()}`;
 }
@@ -69,7 +69,7 @@ function category() {
     return `<section class="w-group">${header}<ul class="card-grid">${cards}</ul>${btn('add-item', '+ 의상 추가', `data-g="${gi}"`)}</section>`;
   }).join('');
   return `<div class="field-grid">${field('카테고리 이름', 'c.name', c.name, 'maxlength="30"')}${field('영문 이름', 'c.en', c.en, 'maxlength="40"')}
-    ${field('주소 (영문 소문자, 예: actor)', 'c.id', c.id, 'maxlength="30" autocapitalize="off" spellcheck="false"')}<p class="note">링크: yoogeeone.kr/costume/#${esc(c.id)}</p></div>
+    ${field('주소 (영문 소문자, 예: actor)', 'c.id', c.id, 'maxlength="30" autocapitalize="off" spellcheck="false"')}<p class="note">링크: yoogeeone.kr${PAGE_URL}#${esc(c.id)}</p></div>
     ${area('설명', 'c.lead', c.lead, 400)}
     <h3>핵심 포인트</h3><ul class="entry-list">${c.keys.map((k, i) => `<li class="manage-row"><div class="row-content">${field('제목', `c.keys.${i}.label`, k.label, 'maxlength="20"')}${field('내용', `c.keys.${i}.text`, k.text, 'maxlength="80"')}</div><div class="row-controls">${btn('del-key', '삭제', `data-i="${i}"`)}</div></li>`).join('')}</ul>${c.keys.length < 4 ? btn('add-key', '+ 포인트 추가') : ''}
     <h3>의상</h3><p class="note">카드의 편집을 눌러 사진·설명·출처를 바꿀 수 있습니다.</p>${groups}${btn('add-group', '+ 묶음 추가')}
@@ -138,7 +138,7 @@ async function upload(input) {
   ctx.note('사진을 웹용으로 줄이고 있습니다.');
   try {
     const file = await prepareLook(input.files[0]);
-    const path = `/costume/looks/${cat().id}-${rid()}.${file.type === 'image/webp' ? 'webp' : 'jpg'}`;
+    const path = `${PHOTO_DIR}/${cat().id}-${rid()}.${file.type === 'image/webp' ? 'webp' : 'jpg'}`;
     pending.set(path, file);
     urls.set(path, URL.createObjectURL(file));
     item.photo = path;
@@ -208,7 +208,7 @@ function onClick(event) {
 }
 
 /* Drag-and-drop reorder from the admin's card grid. */
-export function moveWardrobeItem(g, from, to) {
+function moveWardrobeItem(g, from, to) {
   const items = cat()?.groups[g]?.items;
   if (!items || from === to || to < 0 || to >= items.length) return draw();
   const [item] = items.splice(from, 1);
@@ -217,15 +217,15 @@ export function moveWardrobeItem(g, from, to) {
 }
 
 /* What the live preview shows: draft data plus temporary addresses for new photos. */
-export function wardrobePreviewMessage() {
+function wardrobePreviewMessage() {
   if (!data) return null;
   return {kind:'yoogeeone-wardrobe-preview', data, photos:Object.fromEntries(urls), focus:typeof tab === 'number' ? cat()?.id ?? '' : ''};
 }
 
-export const wardrobeProblem = () => data && dirty ? wardrobeIssue(data) : '';
+const wardrobeProblem = () => data && dirty ? wardrobeIssue(data) : '';
 
 /* Files to commit with the next publish. */
-export async function wardrobeChanges() {
+async function wardrobeChanges() {
   if (!data || !dirty) return [];
   const clean = structuredClone(data);
   for (const c of clean.categories) {
@@ -242,7 +242,11 @@ export async function wardrobeChanges() {
   ];
 }
 
-export function wardrobeSaved() {
+function wardrobeSaved() {
   dirty = false;
   pending.clear();
+}
+
+  return {mount:mountWardrobe, previewMessage:wardrobePreviewMessage, changes:wardrobeChanges, saved:wardrobeSaved,
+    problem:wardrobeProblem, moveItem:moveWardrobeItem, dirty:wardrobeDirty};
 }

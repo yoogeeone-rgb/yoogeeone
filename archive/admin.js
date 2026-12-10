@@ -6,7 +6,12 @@ import {preparePhoto} from './image-tools.js';
 import {seriesPath} from './seo.js';
 import {live} from './config.js';
 import {mountGalleries} from './admin-galleries.js';
-import {mountWardrobe,wardrobePreviewMessage,wardrobeChanges,wardrobeSaved,wardrobeProblem,moveWardrobeItem} from './admin-wardrobe.js';
+import {createGuideEditor} from './admin-wardrobe.js?v=15';
+/* Guide pages edited like the wardrobe guide: data file + page rebuilt on publish. */
+const guides={
+  wardrobe:createGuideEditor({data:'costume/wardrobe.json',page:'costume/index.html',pageUrl:'/costume/',photoDir:'/costume/looks',name:'의상 가이드'}),
+  poses:createGuideEditor({data:'poses/poses.json',page:'poses/index.html',pageUrl:'/poses/',photoDir:'/poses/photos',name:'포즈 아이디어'}),
+};
 import {attachSortable} from './sortable.js';
 
 const tabs=document.querySelector('#panel-tabs');
@@ -18,8 +23,8 @@ const status=document.querySelector('#status');
 const workspace=document.querySelector('#workspace');
 const frame=document.querySelector('#draft-frame');
 const preview=document.querySelector('#preview');
-const sections={home:'대시보드',photos:'사진',projects:'프로젝트·가이드',categories:'분류',packages:'촬영 상품',wardrobe:'의상 가이드',site:'메뉴·연락처',seo:'검색·공유·통계',design:'색상·글꼴',events:'일정',galleries:'고객 갤러리',history:'변경 기록'};
-const groups=[['',['home']],['홈페이지',['photos','projects','categories','packages','wardrobe','site','seo','design']],['운영',['events','galleries','history']]];
+const sections={home:'대시보드',photos:'사진',projects:'프로젝트·가이드',categories:'분류',packages:'촬영 상품',wardrobe:'의상 가이드',poses:'포즈 아이디어',site:'메뉴·연락처',seo:'검색·공유·통계',design:'색상·글꼴',events:'일정',galleries:'고객 갤러리',history:'변경 기록'};
+const groups=[['',['home']],['홈페이지',['photos','projects','categories','packages','wardrobe','poses','site','seo','design']],['운영',['events','galleries','history']]];
 const svg=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const icons={
   home:svg('M4 13h7V4H4zM13 20h7v-9h-7zM4 20h7v-5H4zM13 9h7V4h-7z'),
@@ -28,6 +33,7 @@ const icons={
   categories:svg('M3 12V4h8l10 10-8 8zM7.5 8.5h.01'),
   packages:svg('M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9'),
   site:svg('M5 4h14v16H5zM8 9h8M8 13h8M8 17h5'),
+  poses:svg('M12 4.5a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6zM7 10.5l5 1 5-1M12 11.5v4l-3 5M12 15.5l3 5'),
   wardrobe:svg('M12 6.5a2 2 0 1 1 2-2M12 6.5V8l-9 6.5a1 1 0 0 0 .6 1.8h16.8a1 1 0 0 0 .6-1.8L12 8'),
   seo:svg('M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM15.5 15.5 21 21'),
   design:svg('M12 3a9 9 0 1 0 0 18c1 0 1.6-.8 1.6-1.6 0-1.3-1-1.6-1-2.7 0-.9.7-1.5 1.6-1.5H17a4 4 0 0 0 4-4c0-4.5-4-8.2-9-8.2zM7.5 11h.01M10 7h.01M15 7.5h.01'),
@@ -56,8 +62,8 @@ const photoList=path=>path==='photos'||path==='projectPhotos';
 function note(text,error=false){status.textContent=text;status.dataset.error=String(error);}
 function updatePreview(){
   if (!frame.src || !state) return;
-  if (section === 'wardrobe') {
-    const message = wardrobePreviewMessage();
+  if (guides[section]) {
+    const message = guides[section].previewMessage();
     if (message) frame.contentWindow?.postMessage(message, location.origin);
     return;
   }
@@ -213,7 +219,7 @@ function home(){
     ${stat('촬영 상품',packagesShown.length+'개','Contact에 표시','packages')}</div>
     <div class="dash-grid"><section class="panel-card"><h3>다가오는 일정</h3>${lockedSchedule?'<p class="note">일정이 잠겨 있어요. 일정 탭에서 비밀번호를 입력해 주세요.</p>':!upcoming?'<p class="note">일정을 여는 중입니다.</p>':upcoming.length?`<ul class="dash-events">${upcoming.slice(0,6).map(e=>`<li><span>${esc(day(e.date))}${e.time?' '+esc(e.time):''}</span><b>${esc(e.title||'(제목 없음)')}</b></li>`).join('')}</ul>`:'<p class="note">앞으로 2주 동안 일정이 없어요.</p>'}${btn('goto','일정 열기','data-to="events"')}</section>
     <section class="panel-card"><h3>할 일 ${todos.length?`<span class="tag">${todos.length}</span>`:''}</h3>${todos.length?`<ul class="todos">${todos.map(([title,text,panel])=>`<li><div><b>${esc(title)}</b><p class="note">${esc(text)}</p></div>${btn('goto','열기',`data-to="${panel}"`)}</li>`).join('')}</ul>`:'<p class="note">지금은 손볼 것이 없어요.</p>'}</section></div>
-    <section class="panel-card quick"><h3>바로 가기</h3><div class="quick-actions">${btn('goto','사진 올리기','data-to="photos"')}${btn('goto','일정 추가','data-to="events"')}${btn('goto','의상 가이드 편집','data-to="wardrobe"')}${btn('goto','고객 갤러리 만들기','data-to="galleries"')}<a class="button-link" href="https://yoogeeone.kr/" target="_blank" rel="noopener">홈페이지 열기 ↗</a></div></section>`;
+    <section class="panel-card quick"><h3>바로 가기</h3><div class="quick-actions">${btn('goto','사진 올리기','data-to="photos"')}${btn('goto','일정 추가','data-to="events"')}${btn('goto','의상 가이드 편집','data-to="wardrobe"')}${btn('goto','포즈 아이디어 편집','data-to="poses"')}${btn('goto','고객 갤러리 만들기','data-to="galleries"')}<a class="button-link" href="https://yoogeeone.kr/" target="_blank" rel="noopener">홈페이지 열기 ↗</a></div></section>`;
 }
 
 function events(){return '<div id="schedule-root"></div>';}
@@ -261,8 +267,9 @@ function history(){
 }
 
 function galleries(){return '<div id="gallery-root"></div>';}
-function wardrobe(){return '<div id="wardrobe-root"></div>';}
-const renderers={home,photos,projects,categories,packages,wardrobe,site,seo,design,events,galleries,history};
+function wardrobe(){return '<div id="guide-root"></div>';}
+const poses=wardrobe;
+const renderers={home,photos,projects,categories,packages,wardrobe,poses,site,seo,design,events,galleries,history};
 
 function scheduleContext(){
   return {store,note,readCalendar,secret:adminSecret,legacyEvents:()=>state.events,
@@ -277,7 +284,7 @@ function render(focus){
   syncPreview();
   fields.innerHTML=renderers[section]();
   form.dataset.standalone=String(standalone.has(section));
-  if(section==='wardrobe')mountWardrobe(fields.querySelector('#wardrobe-root'),{store,note,mark,preview:updatePreview});
+  if(guides[section])guides[section].mount(fields.querySelector('#guide-root'),{store,note,mark,preview:updatePreview});
   if(section==='events')mountSchedule(fields.querySelector('#schedule-root'),scheduleContext());
   if(section==='galleries')mountGalleries(fields.querySelector('#gallery-root'),{store,note,contact:state.contact});
   if(focus) fields.querySelector(focus)?.focus();
@@ -388,7 +395,7 @@ attachSortable(fields,{item:'.card-grid > .card',onMove:(el,from,to)=>{
     if(from===to)return render();
     move(el.dataset.path,from,to);
     note(`사진을 ${to+1}번 자리로 옮겼습니다.`);
-  }else if(el.dataset.g!==undefined)moveWardrobeItem(Number(el.dataset.g),from,to);
+  }else if(el.dataset.g!==undefined)guides[section]?.moveItem(Number(el.dataset.g),from,to);
 }});
 function rerenderBulk(path){
   const bar=fields.querySelector(`[data-bulk-path="${path}"]`);
@@ -562,7 +569,7 @@ const previewStamp=Date.now().toString(36);
 function syncPreview(){
   if(!state)return;
   // A fresh address per admin visit, so the preview never shows a page the browser cached before the last deploy.
-  const base=section==='wardrobe'?'/costume/?preview=1':section==='projects'&&projectId?'/?preview=1&series='+encodeURIComponent(projectId):'/?preview=1';
+  const base=section==='wardrobe'?'/costume/?preview=1':section==='poses'?'/poses/?preview=1':section==='projects'&&projectId?'/?preview=1&series='+encodeURIComponent(projectId):'/?preview=1';
   const target=base+'&fresh='+previewStamp;
   if(target!==previewPath){frame.src=target;previewPath=target;}
   else updatePreview();
@@ -588,14 +595,14 @@ preview.addEventListener('click',event=>{
 form.addEventListener('submit',async event=>{
   event.preventDefault();
   if(busy||!dirty)return;
-  const issue=stateIssue(state)||wardrobeProblem();
+  const issue=stateIssue(state)||guides.wardrobe.problem()||guides.poses.problem();
   if(issue)return note(issue,true);
   lock(true);
   note('GitHub에 저장하고 있습니다.');
   try {
-    const more=[...await wardrobeChanges(),...await scheduleChanges()];
+    const more=[...await guides.wardrobe.changes(),...await guides.poses.changes(),...await scheduleChanges()];
     const response=await publishArchive(state,version,(done,total)=>note(`GitHub에 저장하고 있습니다. 파일 ${done+1} / ${total}`),more);
-    wardrobeSaved();scheduleSaved();changed.clear();tabs.querySelectorAll('.has-change').forEach(b=>b.classList.remove('has-change'));
+    guides.wardrobe.saved();guides.poses.saved();scheduleSaved();changed.clear();tabs.querySelectorAll('.has-change').forEach(b=>b.classList.remove('has-change'));
     versions=undefined;
     version=response.version;
     dirty=false;
