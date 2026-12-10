@@ -59,14 +59,15 @@ export function renderWardrobe(data, photoUrl = path => path) {
     + cats.map(cat => `<a href="#${esc(cat.id)}" data-filter="${esc(cat.id)}">${esc(cat.name)} <span>(${looksIn(cat)})</span></a>`).join('');
   const tiles = cats.map((cat, i) => `<a class="tile" href="#${esc(cat.id)}" data-filter="${esc(cat.id)}"><span>${pad(i + 1)} — ${esc(cat.en)}</span><b>${esc(cat.name)}</b><em>${looksIn(cat)} looks →</em></a>`).join('');
   const common = data.common.map(c => `<li><b>${esc(c.title)}</b>${esc(c.text)}</li>`).join('');
-  return '\n<div class="meta-row"><span>Wardrobe Guide — Sunset Blvd. Studio</span><span>Seoul, KR</span>'
-    + `<span>${total} looks</span><span>촬영 전 의상 준비</span></div>\n`
+  const commonTitle = esc(data.commonTitle || '모든 촬영 공통');
+  return `\n<div class="meta-row"><span>${esc(data.kicker || 'Wardrobe Guide — Sunset Blvd. Studio')}</span><span>Seoul, KR</span>`
+    + `<span>${total} ${esc(data.unit || 'looks')}</span><span>${esc(data.note || '촬영 전 의상 준비')}</span></div>\n`
     + `<h1>${esc(data.title || 'Wardrobe')}</h1>\n<p class="intro">${esc(data.intro)}</p>\n`
     + `<nav class="filters" aria-label="촬영 종류">${filters}</nav>\n`
     + `<div class="overview" data-cat="all">\n<div class="tiles">${tiles}</div>\n`
-    + `<section class="common"><h2>모든 촬영 공통</h2><ol>${common}</ol></section>\n</div>\n`
+    + `<section class="common"><h2>${commonTitle}</h2><ol>${common}</ol></section>\n</div>\n`
     + cats.map((cat, i) => category(cat, i + 1, photoUrl)).join('')
-    + `\n<aside class="common common-foot"><h2>모든 촬영 공통</h2><ol>${common}</ol></aside>\n`;
+    + `\n<aside class="common common-foot"><h2>${commonTitle}</h2><ol>${common}</ol></aside>\n`;
 }
 
 /* Puts freshly rendered content into the page template. */
@@ -86,7 +87,7 @@ export function wardrobeIssue(data) {
     ids.add(cat.id);
     for (const group of cat.groups) for (const item of group.items) {
       if (!item.name?.trim()) return `${cat.name}: 이름이 빈 의상이 있습니다.`;
-      if (item.photo && !/^\/costume\/(?:looks|beauty)\/[a-zA-Z0-9_.-]+\.(?:webp|jpe?g|png)$/.test(item.photo)) return `${cat.name}: ${item.name} 사진 경로를 확인해 주세요.`;
+      if (item.photo && !/^\/(?:costume\/(?:looks|beauty)|poses\/photos)\/[a-zA-Z0-9_.-]+\.(?:webp|jpe?g|png)$/.test(item.photo)) return `${cat.name}: ${item.name} 사진 경로를 확인해 주세요.`;
     }
   }
   return '';
