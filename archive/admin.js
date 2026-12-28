@@ -1,6 +1,6 @@
 import {fonts,colors,layouts,stateIssue,publicState,normalize,watermarkPositions,arrange,textSizes} from './model.js?v=13';
 import {bindLogin,photoUrl,stagePhoto,publishArchive,readCalendar,store,adminSecret} from './admin-session.js';
-import {mountSchedule,prepareSchedule,scheduleChanges,scheduleSaved,scheduleCount,upcomingEvents,scheduleState} from './admin-schedule.js?v=14';
+import {mountSchedule,prepareSchedule,scheduleChanges,scheduleSaved,scheduleCount,upcomingEvents,scheduleState} from './admin-schedule.js?v=16';
 import {parseSchedule} from './schedule.js';
 import {preparePhoto} from './image-tools.js';
 import {seriesPath} from './seo.js';
