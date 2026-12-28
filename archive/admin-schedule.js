@@ -3,6 +3,7 @@
    archive only gets the booked dates, which the Contact calendar marks. */
 import {newGalleryKey, wrapKey, unwrapKey, sealJson, openJson} from './sealed.js';
 import {parseSchedule} from './schedule.js';
+import {googleLink, downloadIcs} from './calendar-export.js';
 
 const FILE = 'archive/schedule.json';
 const esc = value => String(value ?? '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
@@ -115,8 +116,11 @@ function draw() {
     <div class="cal-head"><div class="cal-nav">${btn('prev', '←', 'aria-label="지난 달"')}<h3>${y}년 ${m + 1}월</h3>${btn('next', '→', 'aria-label="다음 달"')}${btn('today', '오늘')}</div>${btn('add', '+ 일정 추가', 'class="primary"')}</div>
     <div class="cal-grid" role="grid" aria-label="${y}년 ${m + 1}월 일정"><div class="cal-dow">일</div><div class="cal-dow">월</div><div class="cal-dow">화</div><div class="cal-dow">수</div><div class="cal-dow">목</div><div class="cal-dow">금</div><div class="cal-dow">토</div>${cells}</div>
     ${form ? editor() : '<p class="note">날짜 칸을 누르면 그날 일정을 추가하고, 일정을 누르면 고칠 수 있어요.</p>'}
+    <section class="export-bar"><div><strong>구글·맥 캘린더로 보내기</strong><p class="note">일정을 캘린더 파일(.ics)로 한 번에 내려받아요. 파일은 이 브라우저에서만 만들어지고 어디에도 올라가지 않아요. 같은 파일을 다시 가져와도 일정이 겹치지 않고 바뀐 내용으로 갱신돼요.</p></div>
+    <div class="export-actions">${btn('export-upcoming', '오늘부터 일정 내보내기', 'class="primary"')}${btn('export-all', '전체 내보내기')}</div>
+    <details><summary>가져오는 방법</summary><ol class="steps"><li><b>맥 캘린더</b>: 내려받은 파일을 더블클릭 → 넣을 캘린더 선택 → 확인</li><li><b>구글 캘린더 (PC)</b>: calendar.google.com → 오른쪽 위 ⚙ 설정 → 가져오기/내보내기 → 파일 선택 → 추가할 캘린더 선택 → 가져오기</li><li><b>일정 하나만</b>: 아래 목록의 "구글에 추가 ↗"를 누르면 구글 캘린더가 일정이 채워진 채로 열려요. 저장만 누르면 돼요.</li></ol></details></section>
     <h3>${m + 1}월 일정 ${monthEvents.length}개</h3>
-    <ul class="entry-list">${monthEvents.map(event => `<li class="manage-row"><div class="row-content"><span class="cal-when">${esc(event.date.slice(5).replace('-', '.'))}${event.time ? ' ' + esc(event.time) : ''}</span><strong>${esc(event.title || '(제목 없음)')}</strong>${event.memo ? `<span class="note">${esc(event.memo)}</span>` : ''}${event.source === 'sheet' ? '<span class="tag">시트</span>' : ''}</div><div class="row-controls">${btn('edit', '수정', `data-id="${esc(event.id)}"`)}${btn('delete', '삭제', `data-id="${esc(event.id)}"`)}</div></li>`).join('') || '<li class="note">이번 달 일정이 없습니다.</li>'}</ul>
+    <ul class="entry-list">${monthEvents.map(event => `<li class="manage-row"><div class="row-content"><span class="cal-when">${esc(event.date.slice(5).replace('-', '.'))}${event.time ? ' ' + esc(event.time) : ''}</span><strong>${esc(event.title || '(제목 없음)')}</strong>${event.memo ? `<span class="note">${esc(event.memo)}</span>` : ''}${event.source === 'sheet' ? '<span class="tag">시트</span>' : ''}</div><div class="row-controls"><a class="button-link small" href="${esc(googleLink(event))}" target="_blank" rel="noopener" title="구글 캘린더에 이 일정 추가">구글에 추가 ↗</a>${btn('edit', '수정', `data-id="${esc(event.id)}"`)}${btn('delete', '삭제', `data-id="${esc(event.id)}"`)}</div></li>`).join('') || '<li class="note">이번 달 일정이 없습니다.</li>'}</ul>
     <details><summary>Google Sheets 일정 가져오기</summary><p class="note">날짜와 일정 열이 있는 CSV를 사용하세요. 날짜 형식은 YYYY-MM-DD입니다. 시트에서 가져온 일정만 새로 바뀝니다.</p><div class="field-grid">
     <label class="field">게시한 Google Sheets CSV 링크<input type="url" id="s-sheet-url" maxlength="1500"></label>${btn('sheet-link', '링크로 가져오기')}</div>
     <label class="upload">CSV 파일 선택<input type="file" id="s-sheet-file" accept=".csv,text/csv"></label></details>`;
@@ -132,7 +136,7 @@ function editor() {
     <label class="field">시간 (선택)<input type="time" id="s-time" value="${esc(form.time)}"></label></div>
     <label class="field">제목<input id="s-title" maxlength="140" value="${esc(form.title)}" placeholder="예: 김OO 님 프로필 촬영"></label>
     <label class="field">메모 (선택)<textarea id="s-memo" maxlength="600">${esc(form.memo)}</textarea></label>
-    <div class="editor-actions">${btn('save', isNew ? '추가' : '저장', 'class="primary"')}${btn('cancel', '취소')}${isNew ? '' : btn('delete', '삭제', `data-id="${esc(form.id)}"`)}</div></div>`;
+    <div class="editor-actions">${btn('save', isNew ? '추가' : '저장', 'class="primary"')}${btn('cancel', '취소')}${isNew ? '' : btn('delete', '삭제', `data-id="${esc(form.id)}"`)}${isNew || !form.date ? '' : `<a class="button-link" href="${esc(googleLink(form))}" target="_blank" rel="noopener">구글 캘린더에 추가 ↗</a>`}</div></div>`;
 }
 
 function readForm() {
@@ -180,6 +184,14 @@ function onClick(event) {
     form = null;
     changed();
     return draw();
+  }
+  if (action === 'export-upcoming' || action === 'export-all') {
+    const today = iso(new Date());
+    const list = events.filter(item => action === 'export-all' || item.date >= today)
+      .sort((a, b) => (a.date + (a.time || '99')).localeCompare(b.date + (b.time || '99')));
+    if (!list.length) return ctx.note('내보낼 일정이 없습니다.', true);
+    downloadIcs(list, `yoogeeone-schedule-${today.replaceAll('-', '')}${action === 'export-all' ? '-all' : ''}.ics`);
+    return ctx.note(`일정 ${list.length}개를 캘린더 파일로 내려받았습니다. 맥은 파일을 더블클릭, 구글은 설정 → 가져오기에서 올리면 돼요.`);
   }
   if (action === 'sheet-link') return importSheet(() => ctx.readCalendar(root.querySelector('#s-sheet-url').value.trim()));
 }
